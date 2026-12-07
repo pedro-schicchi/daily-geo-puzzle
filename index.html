@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Daily Geo Puzzle</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles/main.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Daily Geo</h1>
+    <span id="puzzle-label" class="muted"></span>
+    <button id="stats-btn" class="icon-btn" aria-label="Statistics">📊</button>
+  </header>
+
+  <main id="app">
+    <section class="intro">
+      <h2>Rank today's 4 countries</h2>
+      <p class="muted">In each row, give every country a rank: 1 is the highest. Exact rank = 3 pts, one off = 1 pt.</p>
+    </section>
+
+    <div class="board-wrap">
+      <table id="board" class="board"></table>
+    </div>
+
+    <div class="actions">
+      <span id="progress" class="muted"></span>
+      <button id="submit-btn" disabled>Submit</button>
+    </div>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+
+    <section id="result" class="card result" hidden>
+      <h2 id="result-title"></h2>
+      <p id="result-detail"></p>
+      <p class="legend"><span class="dot exact"></span>exact <span class="dot close"></span>one off <span class="dot miss"></span>further</p>
+      <button id="share-btn">Share result</button>
+      <p class="muted">Next puzzle in <span id="countdown"></span></p>
+    </section>
+  </main>
+
+  <dialog id="stats-dialog">
+    <h2>Statistics</h2>
+    <div id="stats-body"></div>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

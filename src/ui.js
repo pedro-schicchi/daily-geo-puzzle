@@ -1,20 +1,50 @@
-// Everything that touches the page. Reads state, draws it; no game rules here.
+// Page pieces shared by every mode, plus the Classic board. Hard mode's board is in ui-hard.js.
+// Reads state, draws it; no game rules here.
 
 import { filledCount, isComplete, scoreBoard } from './game.js';
 
-const $ = (id) => document.getElementById(id);
+export const $ = (id) => document.getElementById(id);
 
-function el(tag, props = {}, ...children) {
+export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children.filter((c) => c != null));
   return node;
 }
 
+/** Header, mode tabs, intro text and the visible board for the current mode. */
+export function renderChrome(mode, number, { title, intro }) {
+  $('puzzle-label').textContent = `#${number}`;
+  document.querySelectorAll('[data-mode-tab]').forEach((tab) => {
+    tab.setAttribute('aria-selected', String(tab.dataset.modeTab === mode));
+  });
+  document.querySelectorAll('[data-mode-view]').forEach((view) => {
+    view.hidden = view.dataset.modeView !== mode;
+  });
+  $('intro-title').textContent = title;
+  $('intro-text').textContent = intro;
+}
+
+/** Submit bar while playing; result card once done. */
+export function renderFooter({ done, filled, total, complete, unit, result, legend }) {
+  document.querySelector('.actions').hidden = done;
+  $('submit-btn').disabled = !complete;
+  $('progress').textContent = done ? '' : `${filled} / ${total} ${unit}`;
+
+  $('result').hidden = !done;
+  if (done) {
+    $('result-title').textContent = `${result.total} / ${result.max} points`;
+    $('result-detail').textContent = verdict(result.total / result.max);
+    const [exact, close, miss] = legend;
+    $('legend-exact').textContent = exact;
+    $('legend-close').textContent = close;
+    $('legend-miss').textContent = miss;
+  }
+}
+
 const CELL_CLASS = ['exact', 'close', 'miss'];
 
-/** Draws the board. While playing: a rank picker per cell. When done: guesses vs. real values. */
-export function render(state, countries, categories, number) {
-  $('puzzle-label').textContent = `#${number}`;
+/** Classic board. While playing: a rank picker per cell. When done: guesses vs. real values. */
+export function renderClassic(state, countries, categories) {
   const done = state.status === 'done';
   const result = done ? scoreBoard(countries, categories, state.picks) : null;
   const n = countries.length;
@@ -48,16 +78,14 @@ export function render(state, countries, categories, number) {
 
   $('board').replaceChildren(el('thead', {}, head), el('tbody', {}, ...body));
 
-  const total = categories.length * n;
-  document.querySelector('.actions').hidden = done;
-  $('submit-btn').disabled = !isComplete(state);
-  $('progress').textContent = done ? '' : `${filledCount(state)} / ${total} ranked`;
-
-  $('result').hidden = !done;
-  if (done) {
-    $('result-title').textContent = `${result.total} / ${result.max} points`;
-    $('result-detail').textContent = verdict(result.total / result.max);
-  }
+  renderFooter({
+    done, result,
+    filled: filledCount(state),
+    total: categories.length * n,
+    complete: isComplete(state),
+    unit: 'ranked',
+    legend: ['exact', 'one off', 'further'],
+  });
   return result;
 }
 
@@ -72,8 +100,9 @@ export function showMessage(text) {
   $('message').textContent = text ?? '';
 }
 
-export function renderStats(stats) {
+export function renderStats(stats, modeLabel) {
   const avg = stats.played ? Math.round(stats.totalPoints / stats.played) : 0;
+  $('stats-title').textContent = `Statistics: ${modeLabel}`;
   $('stats-body').innerHTML = `
     <div class="stats-grid">
       <div><strong>${stats.played}</strong>Played</div>

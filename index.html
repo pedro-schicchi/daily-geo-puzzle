@@ -17,13 +17,22 @@
   </header>
 
   <main id="app">
+    <nav class="mode-tabs" role="tablist" aria-label="Game mode">
+      <button role="tab" data-mode-tab="classic" aria-selected="true">Classic</button>
+      <button role="tab" data-mode-tab="hard" aria-selected="false">Hard</button>
+    </nav>
+
     <section class="intro">
-      <h2>Rank today's 4 countries</h2>
-      <p class="muted">In each row, give every country a rank: 1 is the highest. Exact rank = 3 pts, one off = 1 pt.</p>
+      <h2 id="intro-title"></h2>
+      <p id="intro-text" class="muted"></p>
     </section>
 
-    <div class="board-wrap">
+    <div class="board-wrap" data-mode-view="classic">
       <table id="board" class="board"></table>
+    </div>
+
+    <div class="board-wrap" data-mode-view="hard" hidden>
+      <table id="hard-board" class="board hard-board"></table>
     </div>
 
     <div class="actions">
@@ -35,14 +44,18 @@
     <section id="result" class="card result" hidden>
       <h2 id="result-title"></h2>
       <p id="result-detail"></p>
-      <p class="legend"><span class="dot exact"></span>exact <span class="dot close"></span>one off <span class="dot miss"></span>further</p>
+      <p class="legend">
+        <span class="dot exact"></span><span id="legend-exact"></span>
+        <span class="dot close"></span><span id="legend-close"></span>
+        <span class="dot miss"></span><span id="legend-miss"></span>
+      </p>
       <button id="share-btn">Share result</button>
       <p class="muted">Next puzzle in <span id="countdown"></span></p>
     </section>
   </main>
 
   <dialog id="stats-dialog">
-    <h2>Statistics</h2>
+    <h2 id="stats-title">Statistics</h2>
     <div id="stats-body"></div>
     <form method="dialog"><button>Close</button></form>
   </dialog>

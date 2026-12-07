@@ -1,6 +1,11 @@
 # Daily Geo Puzzle
 
-A daily geography game: rank the same 4 countries as everyone else across population, human capital, area, capital size and GDP. Exact rank = 3 pts, one off = 1 pt, 60 max. Plain JavaScript, with Vite for the dev server and builds and Vitest for tests.
+A daily geography game with two modes, each with its own 4 countries per day (never overlapping):
+
+- **Classic:** rank the countries 1–4 across population, human capital, area, capital size and GDP. Exact rank = 3 pts, one off = 1 pt, 60 max.
+- **Hard:** guess the real number with a slider (log scale where values span orders of magnitude). Up to 10 pts per slider, 200 max. Scoring and slider ranges are tunable in `src/hard.js` and `src/categories.js`.
+
+Open a mode directly with `?mode=hard` or `?mode=classic`. Plain JavaScript, with Vite for the dev server and builds and Vitest for tests.
 
 ## Commands
 
@@ -35,9 +40,11 @@ styles/main.css       all styling (light + dark)
 src/main.js           entry point: wires everything together
 src/daily.js          date -> puzzle number -> today's 4 countries (seeded random)
 src/categories.js     the rows to rank, their labels and number formatting
-src/game.js           ranking + scoring rules (pure logic, no DOM)
+src/game.js           Classic: ranking + scoring rules (pure logic, no DOM)
+src/hard.js           Hard: slider mapping + scoring rules (pure logic, no DOM)
 src/storage.js        saved progress + stats (localStorage)
-src/ui.js             rendering to the page
+src/ui.js             shared page parts + Classic board
+src/ui-hard.js        Hard board (sliders)
 src/share.js          share text / share sheet
 data/countries.js     country pool + stats (PLACEHOLDER numbers, verify before launch)
 public/manifest.webmanifest  lets phones "Add to Home Screen"

@@ -110,6 +110,55 @@ main {
 .board td.close { border-color: var(--close); background: color-mix(in srgb, var(--close) 15%, var(--card)); }
 .board td.miss  { border-color: var(--miss);  background: color-mix(in srgb, var(--miss) 12%, var(--card)); }
 
+/* ---------- Mode tabs ---------- */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--border);
+}
+.mode-tabs button {
+  background: transparent;
+  color: var(--muted);
+  padding: 0.5rem;
+  font-weight: 600;
+}
+.mode-tabs button[aria-selected="true"] {
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+[data-mode-view][hidden] { display: none; }
+
+/* ---------- Hard mode ---------- */
+/* Same grid as Classic (.board); these are the slider-specific bits. */
+.hard-board tbody th { width: 24%; }
+.hard-board td.slider-cell { padding: 0.45rem 0.5rem; }
+.slider-value { display: block; font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hard-board td.filled .slider-value { color: var(--accent); }
+.hard-board td:not(.filled) .slider-value { color: var(--muted); font-weight: 400; }
+.hard-board td.revealed .actual.real { color: var(--fg); font-weight: 600; }
+.slider-track { position: relative; display: flex; align-items: center; }
+.slider-track input { width: 100%; accent-color: var(--accent); margin: 0.4rem 0; }
+.slider-track input.unset { opacity: 0.45; }
+.answer-marker {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--fg);
+  pointer-events: none;
+}
+@media (max-width: 480px) {
+  .hard-board td.slider-cell { padding: 0.35rem 0.25rem; }
+  .slider-value { font-size: 0.72rem; }
+}
+
 .actions[hidden] { display: none; }
 .actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 

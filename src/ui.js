@@ -4,7 +4,8 @@
 // Both modes are a short form: one page per category of the day, with the day's countries
 // listed down the page. Steps at the top, Back / Next / Submit at the bottom.
 
-import { isComplete, orderOf, scoreBoard } from './game.js';
+import { orderOf, scoreBoard } from './game.js';
+import { isLocked, currentRound } from './rounds.js';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -38,40 +39,62 @@ export function countryLabel(country) {
     country.capital ? el('small', {}, country.capital) : null);
 }
 
+/** "Round 1: 7 / 12 points", shown on a page once its round is checked. */
+export function roundScore(row) {
+  return el('p', { className: 'round-score' },
+    el('strong', {}, `${row.points} / ${row.max}`), ' points this round');
+}
+
 /**
- * Steps, Back / Next / Submit, and the result card once done.
- * `result` (when done) gives each step its score.
+ * Steps and Back / Check / Next for the round-by-round form.
+ *   result: the scored board (only checked rounds are shown from it)
+ *   current: index of the round to play next; later steps can't be opened yet
  */
-export function renderPager({ categories, page, done, canSubmit, progress, result, legend, pageBand }) {
+export function renderPager({ categories, page, state, current, canCheck, progress, result, pageBand }) {
+  const done = state.status === 'done';
   $('steps').replaceChildren(...categories.map((cat, i) => {
-    const step = el('button', { type: 'button', className: 'step', title: cat.label },
+    const locked = isLocked(state, cat.key);
+    const step = el('button', { type: 'button', className: 'step', title: cat.label, disabled: !locked && i !== current },
       el('span', { className: 'step-number' }, String(i + 1)),
       el('span', { className: 'step-label' }, cat.label));
     step.dataset.page = i;
     if (i === page) step.setAttribute('aria-current', 'step');
-    if (done) {
-      step.classList.add(pageBand(result.rows[cat.key]));
-      step.append(el('span', { className: 'step-score' }, `+${result.rows[cat.key].points}`));
+    if (locked) {
+      const row = result.rows[cat.key];
+      step.classList.add(pageBand(row));
+      step.append(el('span', { className: 'step-score' }, `${row.points}/${row.max}`));
     }
     return step;
   }));
 
+  const locked = isLocked(state, categories[page].key);
   const last = page === categories.length - 1;
   $('back-btn').disabled = page === 0;
-  $('next-btn').hidden = last;
-  $('submit-btn').hidden = !last || done;
-  $('submit-btn').disabled = !canSubmit;
+  $('next-btn').hidden = !locked || last; // checked rounds lead on to the next one
+  $('next-btn').textContent = page + 1 < current || done ? 'Next →' : 'Next round →';
+  $('submit-btn').hidden = locked;
+  $('submit-btn').disabled = !canCheck;
+  $('submit-btn').textContent = last ? 'Check & finish' : 'Check';
   $('progress').textContent = progress;
+}
 
+/** The final summary: total, each round's score, and the player's statistics. */
+export function renderSummary({ done, result, categories, stats, modeLabel, counted, legend }) {
   $('result').hidden = !done;
-  if (done) {
-    $('result-title').textContent = `${result.total} / ${result.max} points`;
-    $('result-detail').textContent = verdict(result.total / result.max);
-    const [exact, close, miss] = legend;
-    $('legend-exact').textContent = exact;
-    $('legend-close').textContent = close;
-    $('legend-miss').textContent = miss;
-  }
+  if (!done) return;
+  $('result-title').textContent = `${result.total} / ${result.max} points`;
+  $('result-detail').textContent = verdict(result.total / result.max);
+  $('round-list').replaceChildren(...categories.map((cat) => {
+    const row = result.rows[cat.key];
+    return el('li', {}, el('span', {}, cat.label), el('strong', {}, `${row.points} / ${row.max}`));
+  }));
+  $('summary-stats-title').textContent = `Your ${modeLabel} statistics`;
+  $('summary-stats').innerHTML = statsHtml(stats) +
+    (counted ? '' : '<p class="muted">This was an earlier puzzle, so it isn\'t counted here.</p>');
+  const [exact, close, miss] = legend;
+  $('legend-exact').textContent = exact;
+  $('legend-close').textContent = close;
+  $('legend-miss').textContent = miss;
 }
 
 const CELL_CLASS = ['exact', 'close', 'miss'];
@@ -81,9 +104,9 @@ const CELL_CLASS = ['exact', 'close', 'miss'];
  * While playing, items are dragged (see sortable.js) or moved with the arrow keys.
  */
 export function renderClassic(state, countries, categories, page) {
-  const done = state.status === 'done';
-  const result = done ? scoreBoard(countries, categories, state.picks) : null;
+  const result = scoreBoard(countries, categories, state.picks);
   const cat = categories[page];
+  const done = isLocked(state, cat.key); // this round is checked: show the answers
 
   const items = orderOf(state, cat.key).map((countryIndex, position) => {
     const country = countries[countryIndex];
@@ -111,19 +134,23 @@ export function renderClassic(state, countries, categories, page) {
 
   $('page').replaceChildren(
     pageHeader(cat, page, categories.length, done ? 'Your order, with the real ranks' : `${cat.hint}. Drag to reorder.`),
+    done ? roundScore(result.rows[cat.key]) : null,
     el('p', { className: 'list-end' }, '▲ Highest'),
     el('ol', { className: 'rank-list' }, ...items),
     el('p', { className: 'list-end' }, '▼ Lowest'));
 
   renderPager({
-    categories, page, done, result,
-    canSubmit: isComplete(state),
-    progress: done ? '' : `Page ${page + 1} of ${categories.length}`,
-    legend: ['exact', 'one off', 'further'],
-    pageBand: (row) => (row.points === row.cells.length * 3 ? 'exact' : row.points > 0 ? 'close' : 'miss'),
+    categories, page, state, result,
+    current: currentRound(state, categories),
+    canCheck: true, // a list is always a full answer
+    progress: `Round ${page + 1} of ${categories.length}`,
+    pageBand: (row) => (row.points === row.max ? 'exact' : row.points > 0 ? 'close' : 'miss'),
   });
   return result;
 }
+
+/** Legend for Classic's colours, used by the final summary. */
+export const CLASSIC_LEGEND = ['exact', 'one off', 'further'];
 
 function verdict(ratio) {
   if (ratio === 1) return 'Perfect board! 🌍';
@@ -137,16 +164,21 @@ export function showMessage(text) {
 }
 
 export function renderStats(stats, modeLabel) {
-  const avg = stats.played ? Math.round(stats.totalPoints / stats.played) : 0;
   $('stats-title').textContent = `Statistics: ${modeLabel}`;
-  $('stats-body').innerHTML = `
+  $('stats-body').innerHTML = statsHtml(stats);
+}
+
+/** Played / average / best / streak grid, used by the stats dialog and the final summary. */
+function statsHtml(stats) {
+  const avg = stats.played ? Math.round(stats.totalPoints / stats.played) : 0;
+  return `
     <div class="stats-grid">
       <div><strong>${stats.played}</strong>Played</div>
       <div><strong>${avg}</strong>Average</div>
       <div><strong>${stats.best}</strong>Best</div>
       <div><strong>${stats.streak}</strong>Streak</div>
     </div>
-    <p class="muted">Longest streak: ${stats.maxStreak} days</p>
+    <p class="muted">Longest streak: ${stats.maxStreak} ${stats.maxStreak === 1 ? 'day' : 'days'}</p>
   `;
 }
 

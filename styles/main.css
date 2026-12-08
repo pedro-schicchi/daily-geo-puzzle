@@ -135,6 +135,7 @@ main {
 .step-score { margin-left: auto; font-weight: 700; }
 .step[aria-current="step"] { border-color: var(--accent); color: var(--fg); font-weight: 600; }
 .step[aria-current="step"] .step-number { background: var(--accent); color: white; }
+.step:disabled { opacity: 0.45; } /* rounds not reached yet */
 .step.exact .step-score { color: var(--exact); }
 .step.close .step-score { color: var(--close); }
 .step.miss .step-score { color: var(--miss); }
@@ -144,6 +145,14 @@ main {
 .page-head h3 { margin: 0.1rem 0 0.15rem; font-size: 1.2rem; }
 .page-head p { margin: 0; font-size: 0.85rem; }
 .page-count { font-size: 0.75rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.round-score {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+  text-align: center;
+}
+.round-score strong { font-size: 1.25rem; color: var(--accent); }
 .country { display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
 .country small { font-weight: 400; color: var(--muted); font-size: 0.75rem; }
 
@@ -268,7 +277,10 @@ button[hidden] { display: none; }
 .message { min-height: 1.25rem; margin: 0; color: var(--muted); }
 
 .result { text-align: center; }
-.result h2 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+.result h2 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+.round-list { list-style: none; margin: 0.75rem auto; padding: 0; max-width: 22rem; text-align: left; }
+.round-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.summary-heading { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
 .legend { font-size: 0.8rem; color: var(--muted); }
 .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin: 0 0.25rem 0 0.6rem; vertical-align: -1px; }
 .dot.exact { background: var(--exact); }

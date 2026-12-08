@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   SLIDER_STEPS, toValue, toPosition, pointsForDistance, newHardGame, setGuess, filledCount,
-  isComplete, isValidHardState, scoreHard, submitHard, band, parseGuess,
+  isComplete, isValidHardState, scoreHard, checkHardRound, band, parseGuess,
 } from '../src/hard.js';
 import { CATEGORIES } from '../src/categories.js';
 import { COUNTRIES } from '../data/countries.js';
@@ -58,7 +58,8 @@ describe('game state', () => {
     s = setGuess(s, 'pop', 1, 600);
     s = setGuess(s, 'hci', 0, 500);
     expect(filledCount(s)).toBe(3);
-    expect(submitHard(s, countries, cats).status).toBe('playing');
+    expect(checkHardRound(s, 'pop', countries, cats).locked).toEqual(['pop']); // its 2 sliders are set
+    expect(checkHardRound(s, 'hci', countries, cats)).toBe(s); // one slider still untouched
     s = setGuess(s, 'hci', 1, 200);
     expect(isComplete(s)).toBe(true);
   });
@@ -70,12 +71,23 @@ describe('game state', () => {
     expect(start.guesses.pop).toEqual([null, null]);
   });
 
-  it('scores a perfect board at full marks and locks it', () => {
+  it('checks rounds one by one, locking each, and scores a perfect board at full marks', () => {
     let s = newHardGame(cats, 2);
     for (const cat of cats) countries.forEach((c, i) => (s = setGuess(s, cat.key, i, toPosition(cat, c[cat.key]))));
-    const done = submitHard(s, countries, cats);
+    s = checkHardRound(s, 'pop', countries, cats);
+    expect(s.status).toBe('playing');
+    expect(setGuess(s, 'pop', 0, 0)).toBe(s); // a checked round can't change
+    expect(setGuess(s, 'hci', 0, 0)).not.toBe(s); // the next one still can
+    const done = checkHardRound(s, 'hci', countries, cats);
     expect(done).toMatchObject({ status: 'done', score: 40 });
-    expect(setGuess(done, 'pop', 0, 0)).toBe(done);
+    expect(setGuess(done, 'hci', 0, 0)).toBe(done);
+  });
+
+  it('gives every round its own points and maximum', () => {
+    const s = newHardGame(cats, 2);
+    const r = scoreHard(countries, cats, s.guesses);
+    expect(r.rows.pop.max).toBe(20);
+    expect(r.max).toBe(40);
   });
 
   it('scores worse guesses lower', () => {

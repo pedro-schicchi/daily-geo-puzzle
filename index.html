@@ -42,13 +42,18 @@
       <button id="back-btn" class="secondary">← Back</button>
       <span id="progress" class="muted"></span>
       <button id="next-btn">Next →</button>
-      <button id="submit-btn" hidden>Submit</button>
+      <button id="submit-btn" hidden>Check</button>
     </div>
     <p id="message" class="message" role="status" aria-live="polite"></p>
 
+    <!-- Summary after the final round: total, each round's score, and the player's statistics. -->
     <section id="result" class="card result" hidden>
+      <p class="page-count">Final score</p>
       <h2 id="result-title"></h2>
       <p id="result-detail"></p>
+      <ol id="round-list" class="round-list"></ol>
+      <h3 id="summary-stats-title" class="summary-heading"></h3>
+      <div id="summary-stats"></div>
       <p class="legend">
         <span class="dot exact"></span><span id="legend-exact"></span>
         <span class="dot close"></span><span id="legend-close"></span>

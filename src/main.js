@@ -5,11 +5,12 @@ import { CATEGORIES } from './categories.js';
 import {
   getPlayDate, dateKey, parseDateKey, resolvePlayDate, puzzleNumber, pickPuzzle, msUntilTomorrow, LAUNCH_DATE,
 } from './daily.js';
-import { newGame, moveCountry, submit, isValidState } from './game.js';
-import { newHardGame, setGuess, submitHard, isValidHardState, parseGuess, toPosition } from './hard.js';
+import { newGame, moveCountry, checkRound, isValidState } from './game.js';
+import { newHardGame, setGuess, checkHardRound, isValidHardState, parseGuess, toPosition } from './hard.js';
+import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
-import { renderChrome, renderClassic, showMessage, renderStats, startCountdown } from './ui.js';
-import { renderHard, updateHardCell } from './ui-hard.js';
+import { renderChrome, renderClassic, renderSummary, showMessage, renderStats, startCountdown, CLASSIC_LEGEND } from './ui.js';
+import { renderHard, updateHardCell, HARD_LEGEND } from './ui-hard.js';
 import { makeSortable } from './sortable.js';
 import { shareClassic, shareHard, share } from './share.js';
 
@@ -41,23 +42,25 @@ const MODES = {
   classic: {
     label: 'Classic',
     title: 'Put them in order',
-    intro: 'On each page, drag the countries into order, highest at the top. Right spot = 3 pts, one off = 1 pt.',
+    intro: `${CATEGORIES_PER_DAY} rounds. Drag the countries into order, highest at the top, then check. Right spot = 3 pts, one off = 1 pt.`,
     countries: puzzle.classic,
     fresh: () => newGame(categories, PER_DAY),
     isValid: (s) => isValidState(s, categories, PER_DAY),
     render: (s, c, page) => renderClassic(s, c, categories, page),
-    submit: (s, c) => submit(s, c, categories),
+    check: (s, key, c) => checkRound(s, key, c, categories),
+    legend: CLASSIC_LEGEND,
     shareText: (r) => shareClassic(number, r, categories),
   },
   hard: {
     label: 'Hard',
     title: 'Guess the real numbers',
-    intro: 'On each page, drag each country\'s slider or type your guess. The closer, the more points: up to 10 each.',
+    intro: `${CATEGORIES_PER_DAY} rounds. Drag each country's slider or type your guess, then check. The closer, the more points: up to 10 each.`,
     countries: puzzle.hard,
     fresh: () => newHardGame(categories, PER_DAY),
     isValid: (s) => isValidHardState(s, categories, PER_DAY),
     render: (s, c, page) => renderHard(s, c, categories, page),
-    submit: (s, c) => submitHard(s, c, categories),
+    check: (s, key, c) => checkHardRound(s, key, c, categories),
+    legend: HARD_LEGEND,
     shareText: (r) => shareHard(number, r, categories),
   },
 };
@@ -65,16 +68,28 @@ const MODES = {
 let mode;
 let state;
 let result;
-let page = 0; // which category page is showing; not saved, every visit starts at page 1
+let page = 0; // which round's page is showing; not saved (a visit resumes at the next unchecked round)
 const current = () => MODES[mode];
-const draw = () => (result = current().render(state, current().countries, page));
+
+function draw() {
+  result = current().render(state, current().countries, page);
+  const done = state.status === 'done';
+  renderSummary({
+    done, result, categories,
+    stats: done ? loadStats(mode) : null,
+    modeLabel: current().label,
+    counted: isToday,
+    legend: current().legend,
+  });
+}
 
 function switchMode(next) {
   mode = MODES[next] ? next : 'classic';
   saveSetting('mode', mode);
   const saved = loadProgress(key, mode);
   state = current().isValid(saved) ? saved : current().fresh();
-  page = 0;
+  // Pick up where the player left off; a finished game opens on round 1 to look back through.
+  page = state.status === 'done' ? 0 : currentRound(state, categories);
   renderChrome(mode, number, current());
   draw();
   showMessage('');
@@ -87,7 +102,10 @@ function update(next) {
 }
 
 function goToPage(next) {
-  page = Math.min(categories.length - 1, Math.max(0, next));
+  const target = Math.min(categories.length - 1, Math.max(0, next));
+  // Rounds are played in order: only checked rounds and the next one can be opened.
+  if (!isLocked(state, categories[target].key) && target !== currentRound(state, categories)) return;
+  page = target;
   showMessage('');
   draw();
 }
@@ -208,15 +226,18 @@ pageEl.addEventListener('focusin', (event) => {
   if (event.target.matches('input[type=text]')) event.target.select();
 });
 
+// Check: locks the current round and shows its score. The last round finishes the game.
 document.getElementById('submit-btn').addEventListener('click', () => {
-  update(current().submit(state, current().countries));
+  update(current().check(state, categories[page].key, current().countries));
+  if (state.status === 'done' && isToday) {
+    recordResult(number, state.score, mode); // before drawing, so the summary's stats include today
+    startCountdown(msUntilTomorrow);
+  }
   draw();
   if (state.status === 'done') {
-    if (isToday) {
-      recordResult(number, state.score, mode);
-      startCountdown(msUntilTomorrow);
-    }
-    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    document.getElementById('next-btn').focus();
   }
 });
 

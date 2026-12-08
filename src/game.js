@@ -2,6 +2,9 @@
 //
 // The player puts the day's countries in order for every category (top = highest value).
 // Each country scores by how far its position is from its true rank.
+// Each category is a round, checked one at a time (rounds.js).
+
+import { isLocked, isValidLocked, lockRound } from './rounds.js';
 
 /** Points for a cell by distance from the true rank: exact = 3, one off = 1, further = 0. */
 export const POINTS_BY_DISTANCE = [3, 1];
@@ -21,7 +24,7 @@ export function maxScore(categoryCount, countryCount) {
 export function newGame(categories, countryCount) {
   const picks = {};
   for (const c of categories) picks[c.key] = Array.from({ length: countryCount }, (_, i) => i + 1);
-  return { picks, status: 'playing', score: null }; // status: playing | done
+  return { picks, status: 'playing', score: null, locked: [] }; // status: playing | done; locked: see rounds.js
 }
 
 /**
@@ -36,6 +39,7 @@ export function isValidState(state, categories, countryCount) {
     state != null &&
     (state.status === 'playing' || state.status === 'done') &&
     state.picks != null &&
+    isValidLocked(state, categories) &&
     Object.keys(state.picks).length === categories.length &&
     categories.every(({ key }) => isOrder(state.picks[key]))
   );
@@ -49,7 +53,7 @@ export function orderOf(state, key) {
 
 /** Moves the country at position `from` to position `to` (0 = top); the rest shift. Never mutates. */
 export function moveCountry(state, key, from, to) {
-  if (state.status !== 'playing' || from === to) return state;
+  if (state.status !== 'playing' || from === to || isLocked(state, key)) return state;
   const order = orderOf(state, key);
   const [moved] = order.splice(from, 1);
   order.splice(to, 0, moved);
@@ -79,7 +83,10 @@ function distance(guess, { lo, hi }) {
   return 0;
 }
 
-/** Scores a full board. Returns { total, max, rows: { [key]: { points, cells: [{ points, distance, rank }] } } }. */
+/**
+ * Scores a full board (every round, checked or not: the UI only shows checked ones).
+ * Returns { total, max, rows: { [key]: { points, max, cells: [{ points, distance, rank }] } } }.
+ */
 export function scoreBoard(countries, categories, picks) {
   const rows = {};
   let total = 0;
@@ -90,15 +97,13 @@ export function scoreBoard(countries, categories, picks) {
       return { points: pointsFor(d), distance: d, rank: ranks[i].lo };
     });
     const points = cells.reduce((sum, c) => sum + c.points, 0);
-    rows[key] = { points, cells };
+    rows[key] = { points, max: maxScore(1, countries.length), cells };
     total += points;
   }
   return { total, max: maxScore(categories.length, countries.length), rows };
 }
 
-/** Locks the board in and records the score. */
-export function submit(state, countries, categories) {
-  if (state.status !== 'playing' || !isComplete(state)) return state;
-  const { total } = scoreBoard(countries, categories, state.picks);
-  return { ...state, status: 'done', score: total };
+/** Checks one round (a list is always a full answer). After the last round the game is done. */
+export function checkRound(state, key, countries, categories) {
+  return lockRound(state, key, categories, (s) => scoreBoard(countries, categories, s.picks).total);
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, moveCountry, orderOf, isComplete, trueRanks, scoreBoard, submit, pointsFor, isValidState } from '../src/game.js';
+import { newGame, moveCountry, orderOf, isComplete, trueRanks, scoreBoard, checkRound, pointsFor, isValidState } from '../src/game.js';
 
 const categories = [{ key: 'pop' }, { key: 'area' }];
 const countries = [
@@ -93,10 +93,26 @@ describe('isValidState', () => {
   });
 });
 
-describe('submit', () => {
-  it('locks the board and stores the score', () => {
-    const done = submit(withPicks({ pop: [1, 2, 3, 4], area: [4, 1, 2, 3] }), countries, categories);
+describe('checkRound', () => {
+  it('locks one round at a time; the last one finishes with the total score', () => {
+    let s = withPicks({ pop: [1, 2, 3, 4], area: [4, 1, 2, 3] });
+    s = checkRound(s, 'pop', countries, categories);
+    expect(s).toMatchObject({ status: 'playing', locked: ['pop'] });
+    expect(moveCountry(s, 'pop', 0, 3)).toBe(s); // checked: can't change
+    expect(moveCountry(s, 'area', 0, 3)).not.toBe(s);
+    const done = checkRound(s, 'area', countries, categories);
     expect(done).toMatchObject({ status: 'done', score: 24 });
-    expect(moveCountry(done, 'pop', 0, 3)).toBe(done);
+    expect(moveCountry(done, 'area', 0, 3)).toBe(done);
+  });
+
+  it('gives every round its own points and maximum', () => {
+    const r = scoreBoard(countries, categories, withPicks({ pop: [1, 3, 2, 4] }).picks);
+    expect(r.rows.pop).toMatchObject({ points: 8, max: 12 });
+  });
+
+  it('keeps saves with checked rounds valid, and rejects unknown ones', () => {
+    const s = checkRound(newGame(categories, 4), 'pop', countries, categories);
+    expect(isValidState(s, categories, 4)).toBe(true);
+    expect(isValidState({ ...s, locked: ['gdp'] }, categories, 4)).toBe(false);
   });
 });

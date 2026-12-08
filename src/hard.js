@@ -4,6 +4,9 @@
 // Guesses are stored as slider positions 0..SLIDER_STEPS, not as values. Scoring uses the
 // distance between your position and the true value's position, as a fraction of the slider.
 // On a log slider that means being 20% off counts the same for a small country as a large one.
+// Each category is a round, checked one at a time (rounds.js).
+
+import { isLocked, isValidLocked, lockRound } from './rounds.js';
 
 export const SLIDER_STEPS = 1000;
 export const MAX_CELL_POINTS = 10;
@@ -36,7 +39,7 @@ export function pointsForDistance(distance) {
 export function newHardGame(categories, countryCount) {
   const guesses = {};
   for (const c of categories) guesses[c.key] = Array(countryCount).fill(null);
-  return { guesses, status: 'playing', score: null };
+  return { guesses, status: 'playing', score: null, locked: [] }; // locked: see rounds.js
 }
 
 /**
@@ -60,7 +63,7 @@ const SUFFIXES = {
 };
 
 export function setGuess(state, key, countryIndex, position) {
-  if (state.status !== 'playing') return state;
+  if (state.status !== 'playing' || isLocked(state, key)) return state;
   const row = [...state.guesses[key]];
   // Kept to 3 decimals rather than whole steps, so a typed "67" isn't shown back as "67.2".
   row[countryIndex] = clamp(Math.round(position * 1000) / 1000, 0, SLIDER_STEPS);
@@ -75,12 +78,18 @@ export function isComplete(state) {
   return Object.values(state.guesses).every((row) => row.every((g) => g != null));
 }
 
+/** True when every slider of one round has been set. */
+export function isRoundComplete(state, key) {
+  return state.guesses[key].every((g) => g != null);
+}
+
 export function isValidHardState(state, categories, countryCount) {
   const validPosition = (p) => p === null || (Number.isFinite(p) && p >= 0 && p <= SLIDER_STEPS);
   return (
     state != null &&
     (state.status === 'playing' || state.status === 'done') &&
     state.guesses != null &&
+    isValidLocked(state, categories) &&
     // Exactly these rows: a save made with a different set of categories is discarded.
     Object.keys(state.guesses).length === categories.length &&
     categories.every(({ key }) =>
@@ -90,7 +99,7 @@ export function isValidHardState(state, categories, countryCount) {
   );
 }
 
-/** Returns { total, max, rows: { [key]: { points, cells: [{ points, distance, answerPosition }] } } }. */
+/** Returns { total, max, rows: { [key]: { points, max, cells: [{ points, distance, answerPosition }] } } }. */
 export function scoreHard(countries, categories, guesses) {
   const rows = {};
   let total = 0;
@@ -101,15 +110,16 @@ export function scoreHard(countries, categories, guesses) {
       return { points: pointsForDistance(distance), distance, answerPosition };
     });
     const points = cells.reduce((sum, c) => sum + c.points, 0);
-    rows[cat.key] = { points, cells };
+    rows[cat.key] = { points, max: countries.length * MAX_CELL_POINTS, cells };
     total += points;
   }
   return { total, max: categories.length * countries.length * MAX_CELL_POINTS, rows };
 }
 
-export function submitHard(state, countries, categories) {
-  if (state.status !== 'playing' || !isComplete(state)) return state;
-  return { ...state, status: 'done', score: scoreHard(countries, categories, state.guesses).total };
+/** Checks one round, once all its sliders are set. After the last round the game is done. */
+export function checkHardRound(state, key, countries, categories) {
+  if (!isRoundComplete(state, key)) return state;
+  return lockRound(state, key, categories, (s) => scoreHard(countries, categories, s.guesses).total);
 }
 
 /** Colour band for a cell's points, shared by the board and the share grid. */

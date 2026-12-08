@@ -1,15 +1,16 @@
 // Hard mode page: one category per page, the day's countries down the page, each with a
 // slider and a box to type the guess into.
 
-import { $, el, renderPager, pageHeader, countryLabel } from './ui.js';
-import { SLIDER_STEPS, toValue, filledCount, isComplete, scoreHard, band } from './hard.js';
+import { $, el, renderPager, pageHeader, countryLabel, roundScore } from './ui.js';
+import { SLIDER_STEPS, toValue, isRoundComplete, scoreHard, band } from './hard.js';
+import { isLocked, currentRound } from './rounds.js';
 
 const MIDDLE = SLIDER_STEPS / 2;
 
 export function renderHard(state, countries, categories, page) {
-  const done = state.status === 'done';
-  const result = done ? scoreHard(countries, categories, state.guesses) : null;
+  const result = scoreHard(countries, categories, state.guesses);
   const cat = categories[page];
+  const done = isLocked(state, cat.key); // this round is checked: show the answers
 
   const rows = countries.map((country, i) => {
     const position = state.guesses[cat.key][i];
@@ -52,10 +53,16 @@ export function renderHard(state, countries, categories, page) {
   // The typing example is the slider's middle value, so it's in this category's own style.
   const example = cat.format(toValue(cat, MIDDLE));
   const hint = done ? 'The black line marks the real value' : `Range ${rangeNote(cat)}. Drag, or type a number like ${example}.`;
-  $('page').replaceChildren(pageHeader(cat, page, categories.length, hint), el('ul', { className: 'guess-list' }, ...rows));
+  $('page').replaceChildren(
+    pageHeader(cat, page, categories.length, hint),
+    done ? roundScore(result.rows[cat.key]) : null,
+    el('ul', { className: 'guess-list' }, ...rows));
   renderHardFooter(state, categories, countries, page, result);
   return result;
 }
+
+/** Legend for Hard's colours, used by the final summary. */
+export const HARD_LEGEND = ['8–10 pts', '4–7 pts', '0–3 pts'];
 
 /**
  * Updates one country's row (slider and typed box) after a drag or a typed guess, without
@@ -64,7 +71,7 @@ export function renderHard(state, countries, categories, page) {
 export function updateHardCell(control, state, categories, countries, page) {
   const cat = categories.find((c) => c.key === control.dataset.key);
   showHardCell(control.closest('.guess-row'), cat, state.guesses[cat.key][Number(control.dataset.index)]);
-  renderHardFooter(state, categories, countries, page, null);
+  renderHardFooter(state, categories, countries, page, scoreHard(countries, categories, state.guesses));
 }
 
 function showHardCell(row, cat, position) {
@@ -84,12 +91,13 @@ function rangeNote(cat) {
 }
 
 function renderHardFooter(state, categories, countries, page, result) {
-  const done = state.status === 'done';
+  const { key } = categories[page];
+  const set = state.guesses[key].filter((g) => g != null).length;
   renderPager({
-    categories, page, done, result,
-    canSubmit: isComplete(state),
-    progress: done ? '' : `${filledCount(state)} / ${categories.length * countries.length} set`,
-    legend: ['8–10 pts', '4–7 pts', '0–3 pts'],
+    categories, page, state, result,
+    current: currentRound(state, categories),
+    canCheck: isRoundComplete(state, key),
+    progress: isLocked(state, key) ? `Round ${page + 1} of ${categories.length}` : `${set} / ${countries.length} set`,
     pageBand: (row) => band(row.points / row.cells.length),
   });
 }

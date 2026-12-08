@@ -1,7 +1,7 @@
 // Pure game rules: no DOM, no storage. Easy to test, and reusable unchanged in a mobile app.
 //
-// The player ranks the day's countries 1..N in every category (1 = highest value).
-// Each cell scores by how far the guess is from the true rank.
+// The player puts the day's countries in order for every category (top = highest value).
+// Each country scores by how far its position is from its true rank.
 
 /** Points for a cell by distance from the true rank: exact = 3, one off = 1, further = 0. */
 export const POINTS_BY_DISTANCE = [3, 1];
@@ -14,44 +14,48 @@ export function maxScore(categoryCount, countryCount) {
   return categoryCount * countryCount * POINTS_BY_DISTANCE[0];
 }
 
-/** picks[categoryKey][countryIndex] = rank (1..N) or null while unset. */
+/**
+ * picks[categoryKey][countryIndex] = that country's position (1 = top). Every list starts
+ * in the day's country order, so a board is always a complete answer.
+ */
 export function newGame(categories, countryCount) {
   const picks = {};
-  for (const c of categories) picks[c.key] = Array(countryCount).fill(null);
+  for (const c of categories) picks[c.key] = Array.from({ length: countryCount }, (_, i) => i + 1);
   return { picks, status: 'playing', score: null }; // status: playing | done
 }
 
 /**
- * True if a saved state matches the current board shape. Saves from an older version
- * of the game (or with different categories) fail this and should be discarded.
+ * True if a saved state matches today's board: exactly today's categories, each an order
+ * of 1..N. Saves from older versions of the game, or another day's categories, fail this.
  */
 export function isValidState(state, categories, countryCount) {
-  const validRank = (r) => r === null || (Number.isInteger(r) && r >= 1 && r <= countryCount);
+  const isOrder = (row) =>
+    Array.isArray(row) && row.length === countryCount &&
+    [...row].sort((a, b) => a - b).every((r, i) => r === i + 1);
   return (
     state != null &&
     (state.status === 'playing' || state.status === 'done') &&
     state.picks != null &&
-    categories.every(({ key }) =>
-      Array.isArray(state.picks[key]) && state.picks[key].length === countryCount && state.picks[key].every(validRank))
+    Object.keys(state.picks).length === categories.length &&
+    categories.every(({ key }) => isOrder(state.picks[key]))
   );
 }
 
-/**
- * Sets one cell. Ranks stay unique within a row: if another country already has
- * that rank, the two swap. Pass rank = null to clear a cell. Never mutates.
- */
-export function setPick(state, key, countryIndex, rank) {
-  if (state.status !== 'playing') return state;
-  const row = [...state.picks[key]];
-  const previous = row[countryIndex];
-  const holder = rank == null ? -1 : row.indexOf(rank);
-  if (holder !== -1 && holder !== countryIndex) row[holder] = previous;
-  row[countryIndex] = rank;
-  return { ...state, picks: { ...state.picks, [key]: row } };
+/** Country indexes from top to bottom for one category. */
+export function orderOf(state, key) {
+  const row = state.picks[key];
+  return row.map((_, i) => i).sort((a, b) => row[a] - row[b]);
 }
 
-export function filledCount(state) {
-  return Object.values(state.picks).flat().filter((r) => r != null).length;
+/** Moves the country at position `from` to position `to` (0 = top); the rest shift. Never mutates. */
+export function moveCountry(state, key, from, to) {
+  if (state.status !== 'playing' || from === to) return state;
+  const order = orderOf(state, key);
+  const [moved] = order.splice(from, 1);
+  order.splice(to, 0, moved);
+  const row = [];
+  order.forEach((country, position) => (row[country] = position + 1));
+  return { ...state, picks: { ...state.picks, [key]: row } };
 }
 
 export function isComplete(state) {

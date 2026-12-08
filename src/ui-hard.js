@@ -1,83 +1,95 @@
-// Hard mode board: same grid as Classic (countries across, categories down), a slider in each cell.
+// Hard mode page: one category per page, the day's countries down the page, each with a
+// slider and a box to type the guess into.
 
-import { $, el, renderFooter } from './ui.js';
+import { $, el, renderPager, pageHeader, countryLabel } from './ui.js';
 import { SLIDER_STEPS, toValue, filledCount, isComplete, scoreHard, band } from './hard.js';
 
 const MIDDLE = SLIDER_STEPS / 2;
 
-export function renderHard(state, countries, categories) {
+export function renderHard(state, countries, categories, page) {
   const done = state.status === 'done';
   const result = done ? scoreHard(countries, categories, state.guesses) : null;
+  const cat = categories[page];
 
-  const head = el('tr', {}, el('th', { scope: 'col' }),
-    ...countries.map((c) => el('th', { scope: 'col' }, c.name, el('small', {}, c.capital))));
+  const rows = countries.map((country, i) => {
+    const position = state.guesses[cat.key][i];
+    const slider = el('input', { type: 'range', min: 0, max: SLIDER_STEPS, step: 1, value: position ?? MIDDLE, disabled: done });
+    slider.dataset.key = cat.key;
+    slider.dataset.index = i;
+    slider.setAttribute('aria-label', `${cat.label}: guess for ${country.name}`);
+    const track = el('div', { className: 'slider-track' }, slider);
 
-  const body = categories.map((cat) => {
-    const rowHeader = el('th', { scope: 'row' }, cat.label, el('small', {}, rangeNote(cat)));
-    if (done) rowHeader.append(el('span', { className: 'row-score' }, `+${result.rows[cat.key].points}`));
+    if (done) {
+      const cell = result.rows[cat.key].cells[i];
+      // Marker where the real answer sits on the slider.
+      track.append(el('span', {
+        className: 'answer-marker',
+        title: 'Real value',
+        style: `left: ${(cell.answerPosition / SLIDER_STEPS) * 100}%`,
+      }));
+      return el('li', { className: `guess-row revealed ${band(cell.points)}` },
+        countryLabel(country),
+        el('div', { className: 'guess-input' },
+          el('div', { className: 'reveal-line' },
+            el('span', {}, `You: ${cat.format(toValue(cat, position))}`),
+            el('strong', {}, `Real: ${cat.format(country[cat.key])}`)),
+          track),
+        el('strong', { className: 'row-points' }, `+${cell.points}`));
+    }
 
-    const cells = countries.map((country, i) => {
-      const position = state.guesses[cat.key][i];
-      const input = el('input', { type: 'range', min: 0, max: SLIDER_STEPS, step: 1, value: position ?? MIDDLE, disabled: done });
-      input.dataset.key = cat.key;
-      input.dataset.index = i;
-      input.setAttribute('aria-label', `${cat.label}: guess for ${country.name}`);
-      const track = el('div', { className: 'slider-track' }, input);
-      const output = el('output', { className: 'slider-value' });
-
-      if (done) {
-        const cell = result.rows[cat.key].cells[i];
-        // Marker where the real answer sits on the slider.
-        track.append(el('span', {
-          className: 'answer-marker',
-          title: 'Real value',
-          style: `left: ${(cell.answerPosition / SLIDER_STEPS) * 100}%`,
-        }));
-        return el('td', { className: `revealed slider-cell ${band(cell.points)}` },
-          el('span', { className: 'guess' }, `+${cell.points}`),
-          track,
-          el('span', { className: 'actual' }, `You: ${cat.format(toValue(cat, position))}`),
-          el('span', { className: 'actual real' }, `Real: ${cat.format(country[cat.key])}`));
-      }
-      showSliderValue(input, output, cat, position);
-      return el('td', { className: position != null ? 'slider-cell filled' : 'slider-cell' }, output, track);
+    // Typeable alternative to dragging: "67", "1.4B", "350k" (read by parseGuess in main.js).
+    const box = el('input', {
+      type: 'text', inputMode: 'decimal', autocomplete: 'off', className: 'slider-value', placeholder: 'type or drag',
     });
-    return el('tr', {}, rowHeader, ...cells);
+    box.dataset.key = cat.key;
+    box.dataset.index = i;
+    box.setAttribute('aria-label', `${cat.label}: type a guess for ${country.name}`);
+    const row = el('li', { className: 'guess-row' }, countryLabel(country), el('div', { className: 'guess-input' }, box, track));
+    showHardCell(row, cat, position);
+    return row;
   });
 
-  $('hard-board').replaceChildren(el('thead', {}, head), el('tbody', {}, ...body));
-  renderHardFooter(state, categories, countries, result);
+  // The typing example is the slider's middle value, so it's in this category's own style.
+  const example = cat.format(toValue(cat, MIDDLE));
+  const hint = done ? 'The black line marks the real value' : `Range ${rangeNote(cat)}. Drag, or type a number like ${example}.`;
+  $('page').replaceChildren(pageHeader(cat, page, categories.length, hint), el('ul', { className: 'guess-list' }, ...rows));
+  renderHardFooter(state, categories, countries, page, result);
   return result;
 }
 
-/** Called while a slider is dragged: updates just that cell, so the drag isn't interrupted. */
-export function updateHardSlider(input, state, categories, countries) {
-  const cat = categories.find((c) => c.key === input.dataset.key);
-  const position = state.guesses[cat.key][Number(input.dataset.index)];
-  showSliderValue(input, input.closest('td').querySelector('output'), cat, position);
-  renderHardFooter(state, categories, countries, null);
+/**
+ * Updates one country's row (slider and typed box) after a drag or a typed guess, without
+ * redrawing the page, so a drag isn't interrupted and focus stays put.
+ */
+export function updateHardCell(control, state, categories, countries, page) {
+  const cat = categories.find((c) => c.key === control.dataset.key);
+  showHardCell(control.closest('.guess-row'), cat, state.guesses[cat.key][Number(control.dataset.index)]);
+  renderHardFooter(state, categories, countries, page, null);
 }
 
-function showSliderValue(input, output, cat, position) {
+function showHardCell(row, cat, position) {
   const set = position != null;
-  input.classList.toggle('unset', !set);
-  input.closest('td')?.classList.toggle('filled', set);
-  output.textContent = set ? cat.format(toValue(cat, position)) : 'drag';
+  const slider = row.querySelector('input[type=range]');
+  const box = row.querySelector('input.slider-value');
+  row.classList.toggle('filled', set);
+  slider.classList.toggle('unset', !set);
+  if (set) slider.value = position;
+  // Echo the guess back in the game's own format ("1.4b" becomes "1.40 B").
+  box.value = set ? cat.format(toValue(cat, position)) : '';
 }
 
 function rangeNote(cat) {
   const { min, max } = cat.slider;
-  return `${cat.format(min)} – ${cat.format(max)}`;
+  return `${cat.format(min)} to ${cat.format(max)}`;
 }
 
-function renderHardFooter(state, categories, countries, result) {
-  renderFooter({
-    done: state.status === 'done',
-    result,
-    filled: filledCount(state),
-    total: categories.length * countries.length,
-    complete: isComplete(state),
-    unit: 'sliders set',
+function renderHardFooter(state, categories, countries, page, result) {
+  const done = state.status === 'done';
+  renderPager({
+    categories, page, done, result,
+    canSubmit: isComplete(state),
+    progress: done ? '' : `${filledCount(state)} / ${categories.length * countries.length} set`,
     legend: ['8–10 pts', '4–7 pts', '0–3 pts'],
+    pageBand: (row) => band(row.points / row.cells.length),
   });
 }

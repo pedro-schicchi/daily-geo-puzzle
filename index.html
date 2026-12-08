@@ -13,8 +13,14 @@
   <header class="topbar">
     <h1>Daily Geo</h1>
     <span id="puzzle-label" class="muted"></span>
+    <input id="date-picker" class="date-picker" type="date" aria-label="Puzzle date" />
     <button id="stats-btn" class="icon-btn" aria-label="Statistics">📊</button>
   </header>
+
+  <p id="archive-banner" class="archive-banner" hidden>
+    You're playing an earlier puzzle. It won't count toward your stats.
+    <a href="./" id="back-today">Back to today</a>
+  </p>
 
   <main id="app">
     <nav class="mode-tabs" role="tablist" aria-label="Game mode">
@@ -27,17 +33,16 @@
       <p id="intro-text" class="muted"></p>
     </section>
 
-    <div class="board-wrap" data-mode-view="classic">
-      <table id="board" class="board"></table>
-    </div>
+    <nav id="steps" class="steps" aria-label="Today's categories"></nav>
 
-    <div class="board-wrap" data-mode-view="hard" hidden>
-      <table id="hard-board" class="board hard-board"></table>
-    </div>
+    <!-- One category per page: the current mode draws it (ui.js / ui-hard.js). -->
+    <section id="page" class="card page"></section>
 
     <div class="actions">
+      <button id="back-btn" class="secondary">← Back</button>
       <span id="progress" class="muted"></span>
-      <button id="submit-btn" disabled>Submit</button>
+      <button id="next-btn">Next →</button>
+      <button id="submit-btn" hidden>Submit</button>
     </div>
     <p id="message" class="message" role="status" aria-live="polite"></p>
 
@@ -50,7 +55,7 @@
         <span class="dot miss"></span><span id="legend-miss"></span>
       </p>
       <button id="share-btn">Share result</button>
-      <p class="muted">Next puzzle in <span id="countdown"></span></p>
+      <p class="muted" id="next-puzzle">Next puzzle in <span id="countdown"></span></p>
     </section>
   </main>
 

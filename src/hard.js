@@ -39,10 +39,31 @@ export function newHardGame(categories, countryCount) {
   return { guesses, status: 'playing', score: null };
 }
 
+/**
+ * Reads a typed guess into the category's data unit, or null if it isn't a number.
+ * "67" -> 67 (data unit), "1.4B" / "1.4 bn" / "$2.1 T" / "350k km²" -> scaled by the suffix.
+ * Whatever cat.format() prints can be read back. Values outside the slider are not clamped here.
+ */
+export function parseGuess(category, text) {
+  const match = String(text ?? '').trim().replace(/,/g, '').match(/^\$?\s*(\d*\.?\d+)\s*(.*)$/);
+  if (!match) return null;
+  // \b stops the "k" of "km²" being read as thousands.
+  const word = match[2].toLowerCase().match(/^([a-z]+)\b/)?.[1];
+  const number = Number(match[1]);
+  return SUFFIXES[word] ? (number * SUFFIXES[word]) / category.base : number;
+}
+const SUFFIXES = {
+  k: 1e3, thousand: 1e3,
+  m: 1e6, mn: 1e6, million: 1e6,
+  b: 1e9, bn: 1e9, billion: 1e9,
+  t: 1e12, tn: 1e12, trillion: 1e12,
+};
+
 export function setGuess(state, key, countryIndex, position) {
   if (state.status !== 'playing') return state;
   const row = [...state.guesses[key]];
-  row[countryIndex] = clamp(Math.round(position), 0, SLIDER_STEPS);
+  // Kept to 3 decimals rather than whole steps, so a typed "67" isn't shown back as "67.2".
+  row[countryIndex] = clamp(Math.round(position * 1000) / 1000, 0, SLIDER_STEPS);
   return { ...state, guesses: { ...state.guesses, [key]: row } };
 }
 
@@ -55,7 +76,7 @@ export function isComplete(state) {
 }
 
 export function isValidHardState(state, categories, countryCount) {
-  const validPosition = (p) => p === null || (Number.isInteger(p) && p >= 0 && p <= SLIDER_STEPS);
+  const validPosition = (p) => p === null || (Number.isFinite(p) && p >= 0 && p <= SLIDER_STEPS);
   return (
     state != null &&
     (state.status === 'playing' || state.status === 'done') &&

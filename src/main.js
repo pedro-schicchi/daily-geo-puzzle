@@ -1,68 +1,84 @@
-// Entry point: wires the date, the game rules, storage and the UI together.
+// Entry point: wires the date, the day's puzzle, the game rules, storage and the UI together.
 
 import { COUNTRIES } from '../data/countries.js';
 import { CATEGORIES } from './categories.js';
-import { getPlayDate, dateKey, puzzleNumber, pickDaily, msUntilTomorrow } from './daily.js';
-import { newGame, setPick, submit, isValidState } from './game.js';
-import { newHardGame, setGuess, submitHard, isValidHardState } from './hard.js';
+import {
+  getPlayDate, dateKey, parseDateKey, resolvePlayDate, puzzleNumber, pickPuzzle, msUntilTomorrow, LAUNCH_DATE,
+} from './daily.js';
+import { newGame, moveCountry, submit, isValidState } from './game.js';
+import { newHardGame, setGuess, submitHard, isValidHardState, parseGuess, toPosition } from './hard.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
 import { renderChrome, renderClassic, showMessage, renderStats, startCountdown } from './ui.js';
-import { renderHard, updateHardSlider } from './ui-hard.js';
+import { renderHard, updateHardCell } from './ui-hard.js';
+import { makeSortable } from './sortable.js';
 import { shareClassic, shareHard, share } from './share.js';
 
-const PER_DAY = 4;
-// Hard mode uses fewer rows so a round is quick. Any keys from src/categories.js work here.
-const HARD_CATEGORIES = CATEGORIES.filter((c) => ['population', 'area', 'gdp'].includes(c.key));
+const PER_DAY = 4; // countries per mode
+const CATEGORIES_PER_DAY = 3; // = pages
 const params = new URLSearchParams(location.search);
 if (params.has('reset')) clearAll();
 
 const date = getPlayDate();
 const key = dateKey(date);
 const number = puzzleNumber(date);
+const todayKey = dateKey(new Date());
+const isToday = key === todayKey;
 
-// Draw 8 different countries: Classic gets the first 4, Hard the next 4. They never overlap,
-// because Classic's results reveal the real values.
-const daily = pickDaily(COUNTRIES, number, PER_DAY * 2);
+// If the URL asked for a date that isn't allowed (future, before launch, or nonsense),
+// rewrite the address bar to what's actually being played.
+if (params.has('date') && params.get('date') !== key) {
+  const url = new URL(location.href);
+  if (isToday) url.searchParams.delete('date');
+  else url.searchParams.set('date', key);
+  history.replaceState(null, '', url);
+}
+
+// Today's 3 categories (shared by both modes) and 4 countries per mode (never overlapping).
+const puzzle = pickPuzzle(COUNTRIES, CATEGORIES, number, { countryCount: PER_DAY, categoryCount: CATEGORIES_PER_DAY });
+const categories = puzzle.categories;
 
 const MODES = {
   classic: {
     label: 'Classic',
-    title: "Rank today's 4 countries",
-    intro: 'In each row, give every country a rank: 1 is the highest. Exact rank = 3 pts, one off = 1 pt.',
-    countries: daily.slice(0, PER_DAY),
-    fresh: () => newGame(CATEGORIES, PER_DAY),
-    isValid: (s) => isValidState(s, CATEGORIES, PER_DAY),
-    render: (s, c) => renderClassic(s, c, CATEGORIES),
-    submit: (s, c) => submit(s, c, CATEGORIES),
-    shareText: (r) => shareClassic(number, r, CATEGORIES),
+    title: 'Put them in order',
+    intro: 'On each page, drag the countries into order, highest at the top. Right spot = 3 pts, one off = 1 pt.',
+    countries: puzzle.classic,
+    fresh: () => newGame(categories, PER_DAY),
+    isValid: (s) => isValidState(s, categories, PER_DAY),
+    render: (s, c, page) => renderClassic(s, c, categories, page),
+    submit: (s, c) => submit(s, c, categories),
+    shareText: (r) => shareClassic(number, r, categories),
   },
   hard: {
     label: 'Hard',
     title: 'Guess the real numbers',
-    intro: 'Drag each slider to your best guess. The closer you are, the more points: up to 10 per slider.',
-    countries: daily.slice(PER_DAY),
-    fresh: () => newHardGame(HARD_CATEGORIES, PER_DAY),
-    isValid: (s) => isValidHardState(s, HARD_CATEGORIES, PER_DAY),
-    render: (s, c) => renderHard(s, c, HARD_CATEGORIES),
-    submit: (s, c) => submitHard(s, c, HARD_CATEGORIES),
-    shareText: (r) => shareHard(number, r, HARD_CATEGORIES),
+    intro: 'On each page, drag each country\'s slider or type your guess. The closer, the more points: up to 10 each.',
+    countries: puzzle.hard,
+    fresh: () => newHardGame(categories, PER_DAY),
+    isValid: (s) => isValidHardState(s, categories, PER_DAY),
+    render: (s, c, page) => renderHard(s, c, categories, page),
+    submit: (s, c) => submitHard(s, c, categories),
+    shareText: (r) => shareHard(number, r, categories),
   },
 };
 
 let mode;
 let state;
 let result;
+let page = 0; // which category page is showing; not saved, every visit starts at page 1
 const current = () => MODES[mode];
+const draw = () => (result = current().render(state, current().countries, page));
 
 function switchMode(next) {
   mode = MODES[next] ? next : 'classic';
   saveSetting('mode', mode);
   const saved = loadProgress(key, mode);
   state = current().isValid(saved) ? saved : current().fresh();
+  page = 0;
   renderChrome(mode, number, current());
-  result = current().render(state, current().countries);
+  draw();
   showMessage('');
-  if (state.status === 'done') startCountdown(msUntilTomorrow);
+  if (state.status === 'done' && isToday) startCountdown(msUntilTomorrow);
 }
 
 function update(next) {
@@ -70,35 +86,136 @@ function update(next) {
   saveProgress(key, state, mode);
 }
 
+function goToPage(next) {
+  page = Math.min(categories.length - 1, Math.max(0, next));
+  showMessage('');
+  draw();
+}
+
+// ---------- Date picker ----------
+// Only launch day..today can be picked. Past puzzles are playable but don't count toward stats.
+
+const picker = document.getElementById('date-picker');
+picker.min = dateKey(LAUNCH_DATE);
+picker.max = todayKey;
+picker.value = key;
+document.getElementById('archive-banner').hidden = isToday;
+document.getElementById('next-puzzle').hidden = !isToday;
+
+picker.addEventListener('change', () => {
+  // Some mobile browsers ignore min/max on date inputs, so limit the date here too.
+  const target = dateKey(resolvePlayDate(parseDateKey(picker.value) ?? new Date()));
+  if (target === key) {
+    picker.value = key;
+    return;
+  }
+  const url = new URL(location.href);
+  url.searchParams.delete('reset');
+  if (target === todayKey) url.searchParams.delete('date');
+  else url.searchParams.set('date', target);
+  location.assign(url);
+});
+
 switchMode(params.get('mode') ?? loadSetting('mode', 'classic'));
 
 // ---------- Events ----------
+
+const pageEl = document.getElementById('page');
 
 document.querySelectorAll('[data-mode-tab]').forEach((tab) => {
   tab.addEventListener('click', () => switchMode(tab.dataset.modeTab));
 });
 
-document.getElementById('board').addEventListener('change', (event) => {
-  const select = event.target.closest('select');
-  if (!select || mode !== 'classic') return;
-  const rank = select.value ? Number(select.value) : null;
-  update(setPick(state, select.dataset.key, Number(select.dataset.index), rank));
-  result = current().render(state, current().countries);
+// Paging: steps at the top, Back / Next at the bottom.
+document.getElementById('steps').addEventListener('click', (event) => {
+  const step = event.target.closest('[data-page]');
+  if (step) goToPage(Number(step.dataset.page));
+});
+document.getElementById('back-btn').addEventListener('click', () => goToPage(page - 1));
+document.getElementById('next-btn').addEventListener('click', () => goToPage(page + 1));
+
+// Classic: drag a country to a new place in the list.
+function moveOnPage(from, to) {
+  if (mode !== 'classic') return;
+  update(moveCountry(state, categories[page].key, from, to));
+  draw();
+}
+makeSortable(pageEl, '.rank-item[data-draggable]', moveOnPage);
+
+// Classic: up / down arrows move the focused country, so it works without a mouse too.
+pageEl.addEventListener('keydown', (event) => {
+  const item = event.target.closest('.rank-item[data-draggable]');
+  const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+  if (!item || !step || mode !== 'classic') return;
+  event.preventDefault();
+  const from = Number(item.dataset.position);
+  const to = Math.min(PER_DAY - 1, Math.max(0, from + step));
+  if (to === from) return;
+  moveOnPage(from, to);
+  pageEl.querySelector(`.rank-item[data-position="${to}"]`)?.focus();
 });
 
-document.getElementById('hard-board').addEventListener('input', (event) => {
+// Hard: dragging a slider updates its row live.
+pageEl.addEventListener('input', (event) => {
   const input = event.target.closest('input[type=range]');
   if (!input || mode !== 'hard') return;
   update(setGuess(state, input.dataset.key, Number(input.dataset.index), Number(input.value)));
-  updateHardSlider(input, state, HARD_CATEGORIES, current().countries);
+  updateHardCell(input, state, categories, current().countries, page);
+});
+
+// Hard: touching a slider without moving it also counts as a guess (the middle can be right).
+pageEl.addEventListener('pointerdown', (event) => {
+  const input = event.target.closest('input[type=range]');
+  if (!input || mode !== 'hard' || input.disabled) return;
+  const index = Number(input.dataset.index);
+  if (state.guesses[input.dataset.key][index] != null) return;
+  update(setGuess(state, input.dataset.key, index, Number(input.value)));
+  updateHardCell(input, state, categories, current().countries, page);
+});
+
+// Hard: a typed guess is read when the box is left or Enter is pressed.
+pageEl.addEventListener('change', (event) => {
+  const box = event.target.closest('input.slider-value');
+  if (!box || mode !== 'hard') return;
+  const cat = categories.find((c) => c.key === box.dataset.key);
+  const value = parseGuess(cat, box.value);
+  const { min, max } = cat.slider;
+  if (value == null) {
+    if (box.value.trim()) showMessage('Type a number, like 67, 1.4B or 350k.');
+  } else {
+    showMessage(value < min || value > max
+      ? `${cat.label} goes from ${cat.format(min)} to ${cat.format(max)}, so your guess was moved to the end.`
+      : '');
+    update(setGuess(state, cat.key, Number(box.dataset.index), toPosition(cat, value)));
+  }
+  updateHardCell(box, state, categories, current().countries, page); // shows the guess, or undoes bad text
+});
+
+// Hard: Enter moves to the next box (which also commits this one); after the last, to Next / Submit.
+pageEl.addEventListener('keydown', (event) => {
+  const box = event.target.closest('input.slider-value');
+  if (!box || event.key !== 'Enter') return;
+  event.preventDefault();
+  const boxes = [...pageEl.querySelectorAll('input.slider-value')];
+  const next = boxes[boxes.indexOf(box) + 1];
+  box.blur(); // commits the guess first, which can enable Submit
+  if (next) next.focus();
+  else [document.getElementById('next-btn'), document.getElementById('submit-btn')].find((b) => !b.hidden)?.focus();
+});
+
+// Clicking or tabbing into a typing box selects its contents, so typing replaces them.
+pageEl.addEventListener('focusin', (event) => {
+  if (event.target.matches('input[type=text]')) event.target.select();
 });
 
 document.getElementById('submit-btn').addEventListener('click', () => {
   update(current().submit(state, current().countries));
-  result = current().render(state, current().countries);
+  draw();
   if (state.status === 'done') {
-    recordResult(number, state.score, mode);
-    startCountdown(msUntilTomorrow);
+    if (isToday) {
+      recordResult(number, state.score, mode);
+      startCountdown(msUntilTomorrow);
+    }
     document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 });

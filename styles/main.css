@@ -41,7 +41,29 @@ body {
   margin: 0 auto;
 }
 .topbar h1 { font-size: 1.25rem; margin: 0; }
-.topbar .icon-btn { margin-left: auto; }
+.date-picker {
+  margin-left: auto;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  color-scheme: light dark;
+}
+
+.archive-banner {
+  max-width: 640px;
+  margin: 0.75rem auto 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  background: color-mix(in srgb, var(--close) 15%, var(--card));
+  border: 1px solid var(--close);
+}
+.archive-banner a { color: var(--accent); font-weight: 600; margin-left: 0.25rem; }
+.archive-banner[hidden], #next-puzzle[hidden] { display: none; }
 
 main {
   max-width: 640px;
@@ -61,54 +83,6 @@ main {
   border-radius: 12px;
   padding: 1rem;
 }
-
-/* ---------- Board ---------- */
-.board-wrap { overflow-x: auto; }
-
-.board {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 4px;
-  table-layout: fixed;
-}
-.board th, .board td {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.4rem;
-  text-align: center;
-  vertical-align: middle;
-}
-.board thead th:first-child { background: transparent; border: 0; }
-.board thead th { font-size: 0.9rem; }
-.board th small { display: block; font-weight: 400; color: var(--muted); font-size: 0.72rem; }
-.board tbody th { text-align: left; font-size: 0.85rem; width: 30%; }
-.row-score { display: block; margin-top: 0.2rem; color: var(--accent); font-weight: 700; }
-
-.board select {
-  width: 100%;
-  font: inherit;
-  font-size: 1.1rem;
-  font-weight: 600;
-  text-align: center;
-  padding: 0.35rem 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--fg);
-  cursor: pointer;
-  appearance: none; /* no dropdown arrow: the whole cell is the tap target */
-  text-align-last: center;
-}
-.board select:focus-visible { outline: 2px solid var(--accent); }
-.board td.filled { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
-
-.board td.revealed { font-size: 0.75rem; line-height: 1.3; }
-.board td.revealed .guess { display: block; font-weight: 700; font-size: 0.85rem; }
-.board td.revealed .actual { display: block; color: var(--muted); }
-.board td.exact { border-color: var(--exact); background: color-mix(in srgb, var(--exact) 15%, var(--card)); }
-.board td.close { border-color: var(--close); background: color-mix(in srgb, var(--close) 15%, var(--card)); }
-.board td.miss  { border-color: var(--miss);  background: color-mix(in srgb, var(--miss) 12%, var(--card)); }
 
 /* ---------- Mode tabs ---------- */
 .mode-tabs {
@@ -131,18 +105,135 @@ main {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
-[data-mode-view][hidden] { display: none; }
+/* ---------- Steps (one per category page) ---------- */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.step {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: left;
+}
+.step-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--fg);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.step-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-score { margin-left: auto; font-weight: 700; }
+.step[aria-current="step"] { border-color: var(--accent); color: var(--fg); font-weight: 600; }
+.step[aria-current="step"] .step-number { background: var(--accent); color: white; }
+.step.exact .step-score { color: var(--exact); }
+.step.close .step-score { color: var(--close); }
+.step.miss .step-score { color: var(--miss); }
 
-/* ---------- Hard mode ---------- */
-/* Same grid as Classic (.board); these are the slider-specific bits. */
-.hard-board tbody th { width: 24%; }
-.hard-board td.slider-cell { padding: 0.45rem 0.5rem; }
-.slider-value { display: block; font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.hard-board td.filled .slider-value { color: var(--accent); }
-.hard-board td:not(.filled) .slider-value { color: var(--muted); font-weight: 400; }
-.hard-board td.revealed .actual.real { color: var(--fg); font-weight: 600; }
+/* ---------- Page ---------- */
+.page-head { margin-bottom: 0.75rem; }
+.page-head h3 { margin: 0.1rem 0 0.15rem; font-size: 1.2rem; }
+.page-head p { margin: 0; font-size: 0.85rem; }
+.page-count { font-size: 0.75rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.country { display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
+.country small { font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+
+/* ---------- Classic: draggable list ---------- */
+.list-end { margin: 0.25rem 0; font-size: 0.75rem; color: var(--muted); text-align: center; }
+.rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.rank-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  transition: transform 0.15s ease;
+}
+.rank-item[data-draggable] {
+  cursor: grab;
+  touch-action: none; /* the finger drags the item instead of scrolling the page */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.rank-item[data-draggable]:hover { border-color: var(--accent); }
+.rank-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rank-item.dragging {
+  transition: none; /* follow the pointer exactly */
+  position: relative;
+  z-index: 1;
+  cursor: grabbing;
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
+}
+.rank-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+  color: var(--accent);
+  font-weight: 700;
+}
+.grip { margin-left: auto; color: var(--muted); font-size: 1.2rem; line-height: 1; }
+.reveal { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-size: 0.8rem; text-align: right; }
+.reveal strong { font-size: 0.95rem; }
+.rank-item.exact { border-color: var(--exact); background: color-mix(in srgb, var(--exact) 12%, var(--card)); }
+.rank-item.close { border-color: var(--close); background: color-mix(in srgb, var(--close) 12%, var(--card)); }
+.rank-item.miss  { border-color: var(--miss);  background: color-mix(in srgb, var(--miss) 10%, var(--card)); }
+
+/* ---------- Hard: a slider per country ---------- */
+.guess-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.guess-row {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.guess-row.filled { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+.guess-row.revealed { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto; }
+.guess-row.exact { border-color: var(--exact); background: color-mix(in srgb, var(--exact) 12%, var(--card)); }
+.guess-row.close { border-color: var(--close); background: color-mix(in srgb, var(--close) 12%, var(--card)); }
+.guess-row.miss  { border-color: var(--miss);  background: color-mix(in srgb, var(--miss) 10%, var(--card)); }
+.guess-input { min-width: 0; }
+.row-points { font-size: 1rem; }
+.reveal-line { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; flex-wrap: wrap; }
+
+.slider-value {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  padding: 0.15rem 0;
+  border: 0;
+  border-bottom: 1px dashed var(--border); /* hints that it can be typed in */
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  color: var(--accent);
+}
+.slider-value::placeholder { color: var(--muted); font-weight: 400; }
+.slider-value:hover { border-bottom-color: var(--muted); }
+.slider-value:focus { outline: 2px solid var(--accent); background: var(--card); }
 .slider-track { position: relative; display: flex; align-items: center; }
-.slider-track input { width: 100%; accent-color: var(--accent); margin: 0.4rem 0; }
+.slider-track input { width: 100%; accent-color: var(--accent); margin: 0.5rem 0; }
 .slider-track input.unset { opacity: 0.45; }
 .answer-marker {
   position: absolute;
@@ -154,13 +245,10 @@ main {
   background: var(--fg);
   pointer-events: none;
 }
-@media (max-width: 480px) {
-  .hard-board td.slider-cell { padding: 0.35rem 0.25rem; }
-  .slider-value { font-size: 0.72rem; }
-}
 
-.actions[hidden] { display: none; }
-.actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+/* ---------- Actions ---------- */
+.actions { display: flex; align-items: center; gap: 0.75rem; }
+.actions #progress { flex: 1; text-align: center; }
 
 /* ---------- Generic ---------- */
 button {
@@ -172,7 +260,8 @@ button {
   color: white;
   cursor: pointer;
 }
-button:disabled { opacity: 0.5; cursor: default; }
+button.secondary { background: transparent; color: var(--fg); border: 1px solid var(--border); }
+button:disabled { opacity: 0.4; cursor: default; }
 button[hidden] { display: none; }
 .icon-btn { background: transparent; font-size: 1.25rem; padding: 0.25rem 0.5rem; }
 
@@ -199,10 +288,12 @@ dialog::backdrop { background: rgb(0 0 0 / 0.4); }
 .stats-grid strong { display: block; font-size: 1.5rem; }
 
 @media (max-width: 480px) {
-  main { padding: 0.75rem 0.5rem; }
-  .board { border-spacing: 3px; }
-  .board th, .board td { padding: 0.3rem 0.15rem; }
-  .board tbody th { font-size: 0.72rem; width: 26%; padding-left: 0.35rem; }
-  .board thead th { font-size: 0.75rem; overflow-wrap: anywhere; }
-  .board td.revealed { font-size: 0.65rem; }
+  main { padding: 0.75rem; }
+  .step { padding: 0.4rem; }
+  .step-label { display: none; } /* numbers only; the page heading names the category */
+  .step { justify-content: center; }
+  .step-score { margin-left: 0.25rem; }
+  .guess-row { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem; }
+  .guess-row.revealed { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto; }
+  .actions button { padding: 0.6rem 0.9rem; }
 }

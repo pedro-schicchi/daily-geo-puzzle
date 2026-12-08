@@ -1,7 +1,10 @@
-// Page pieces shared by every mode, plus the Classic board. Hard mode's board is in ui-hard.js.
+// Page pieces shared by every mode, plus the Classic page. Hard mode's page is in ui-hard.js.
 // Reads state, draws it; no game rules here.
+//
+// Both modes are a short form: one page per category of the day, with the day's countries
+// listed down the page. Steps at the top, Back / Next / Submit at the bottom.
 
-import { filledCount, isComplete, scoreBoard } from './game.js';
+import { isComplete, orderOf, scoreBoard } from './game.js';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -11,24 +14,54 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-/** Header, mode tabs, intro text and the visible board for the current mode. */
+/** Header, mode tabs and intro text for the current mode. */
 export function renderChrome(mode, number, { title, intro }) {
   $('puzzle-label').textContent = `#${number}`;
   document.querySelectorAll('[data-mode-tab]').forEach((tab) => {
     tab.setAttribute('aria-selected', String(tab.dataset.modeTab === mode));
   });
-  document.querySelectorAll('[data-mode-view]').forEach((view) => {
-    view.hidden = view.dataset.modeView !== mode;
-  });
   $('intro-title').textContent = title;
   $('intro-text').textContent = intro;
 }
 
-/** Submit bar while playing; result card once done. */
-export function renderFooter({ done, filled, total, complete, unit, result, legend }) {
-  document.querySelector('.actions').hidden = done;
-  $('submit-btn').disabled = !complete;
-  $('progress').textContent = done ? '' : `${filled} / ${total} ${unit}`;
+/** "Population" heading for a page, with "1 of 3" and a hint line. */
+export function pageHeader(cat, page, pageCount, hint) {
+  return el('header', { className: 'page-head' },
+    el('span', { className: 'page-count' }, `${page + 1} of ${pageCount}`),
+    el('h3', {}, cat.label),
+    el('p', { className: 'muted' }, hint));
+}
+
+/** Country name with its capital underneath. */
+export function countryLabel(country) {
+  return el('span', { className: 'country' }, country.name,
+    country.capital ? el('small', {}, country.capital) : null);
+}
+
+/**
+ * Steps, Back / Next / Submit, and the result card once done.
+ * `result` (when done) gives each step its score.
+ */
+export function renderPager({ categories, page, done, canSubmit, progress, result, legend, pageBand }) {
+  $('steps').replaceChildren(...categories.map((cat, i) => {
+    const step = el('button', { type: 'button', className: 'step', title: cat.label },
+      el('span', { className: 'step-number' }, String(i + 1)),
+      el('span', { className: 'step-label' }, cat.label));
+    step.dataset.page = i;
+    if (i === page) step.setAttribute('aria-current', 'step');
+    if (done) {
+      step.classList.add(pageBand(result.rows[cat.key]));
+      step.append(el('span', { className: 'step-score' }, `+${result.rows[cat.key].points}`));
+    }
+    return step;
+  }));
+
+  const last = page === categories.length - 1;
+  $('back-btn').disabled = page === 0;
+  $('next-btn').hidden = last;
+  $('submit-btn').hidden = !last || done;
+  $('submit-btn').disabled = !canSubmit;
+  $('progress').textContent = progress;
 
   $('result').hidden = !done;
   if (done) {
@@ -43,48 +76,51 @@ export function renderFooter({ done, filled, total, complete, unit, result, lege
 
 const CELL_CLASS = ['exact', 'close', 'miss'];
 
-/** Classic board. While playing: a rank picker per cell. When done: guesses vs. real values. */
-export function renderClassic(state, countries, categories) {
+/**
+ * Classic page: the day's countries in the player's order for one category.
+ * While playing, items are dragged (see sortable.js) or moved with the arrow keys.
+ */
+export function renderClassic(state, countries, categories, page) {
   const done = state.status === 'done';
   const result = done ? scoreBoard(countries, categories, state.picks) : null;
-  const n = countries.length;
+  const cat = categories[page];
 
-  const head = el('tr', {}, el('th', { scope: 'col' }),
-    ...countries.map((c) => el('th', { scope: 'col' }, c.name, el('small', {}, c.capital))));
+  const items = orderOf(state, cat.key).map((countryIndex, position) => {
+    const country = countries[countryIndex];
+    const item = el('li', { className: 'rank-item' },
+      el('span', { className: 'rank-num' }, String(position + 1)),
+      countryLabel(country));
+    item.dataset.position = position;
 
-  const body = categories.map((cat) => {
-    const rowHeader = el('th', { scope: 'row' }, cat.label, el('small', {}, cat.hint));
-    if (done) rowHeader.append(el('span', { className: 'row-score' }, `+${result.rows[cat.key].points}`));
-
-    const cells = countries.map((country, i) => {
-      const pick = state.picks[cat.key][i];
-      if (done) {
-        const cell = result.rows[cat.key].cells[i];
-        return el('td', { className: `revealed ${CELL_CLASS[Math.min(cell.distance, 2)]}` },
-          el('span', { className: 'guess' }, `You: ${pick}`),
-          el('span', { className: 'actual' }, `#${cell.rank} · ${cat.format(country[cat.key])}`));
-      }
-      const select = el('select', {},
-        el('option', { value: '', textContent: '–' }),
-        ...Array.from({ length: n }, (_, r) => el('option', { value: r + 1, textContent: r + 1 })));
-      select.value = pick ?? '';
-      select.dataset.key = cat.key;
-      select.dataset.index = i;
-      select.setAttribute('aria-label', `${cat.label}: rank for ${country.name}`);
-      return el('td', { className: pick ? 'filled' : '' }, select);
-    });
-    return el('tr', {}, rowHeader, ...cells);
+    if (done) {
+      const cell = result.rows[cat.key].cells[countryIndex];
+      item.classList.add(CELL_CLASS[Math.min(cell.distance, 2)]);
+      item.append(el('span', { className: 'reveal' },
+        el('strong', {}, `+${cell.points}`),
+        el('span', {}, `Really #${cell.rank}`),
+        el('span', { className: 'muted' }, cat.format(country[cat.key]))));
+    } else {
+      item.tabIndex = 0;
+      item.dataset.draggable = '';
+      item.setAttribute('aria-label',
+        `${country.name}, position ${position + 1} of ${countries.length}. Drag, or use the up and down arrow keys, to move.`);
+      item.append(el('span', { className: 'grip', ariaHidden: 'true' }, '⠿'));
+    }
+    return item;
   });
 
-  $('board').replaceChildren(el('thead', {}, head), el('tbody', {}, ...body));
+  $('page').replaceChildren(
+    pageHeader(cat, page, categories.length, done ? 'Your order, with the real ranks' : `${cat.hint}. Drag to reorder.`),
+    el('p', { className: 'list-end' }, '▲ Highest'),
+    el('ol', { className: 'rank-list' }, ...items),
+    el('p', { className: 'list-end' }, '▼ Lowest'));
 
-  renderFooter({
-    done, result,
-    filled: filledCount(state),
-    total: categories.length * n,
-    complete: isComplete(state),
-    unit: 'ranked',
+  renderPager({
+    categories, page, done, result,
+    canSubmit: isComplete(state),
+    progress: done ? '' : `Page ${page + 1} of ${categories.length}`,
     legend: ['exact', 'one off', 'further'],
+    pageBand: (row) => (row.points === row.cells.length * 3 ? 'exact' : row.points > 0 ? 'close' : 'miss'),
   });
   return result;
 }

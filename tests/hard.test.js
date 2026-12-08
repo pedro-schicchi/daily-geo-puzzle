@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   SLIDER_STEPS, toValue, toPosition, pointsForDistance, newHardGame, setGuess, filledCount,
-  isComplete, isValidHardState, scoreHard, submitHard, band,
+  isComplete, isValidHardState, scoreHard, submitHard, band, parseGuess,
 } from '../src/hard.js';
 import { CATEGORIES } from '../src/categories.js';
 import { COUNTRIES } from '../data/countries.js';
-import { pickDaily } from '../src/daily.js';
 
 const logCat = { key: 'pop', slider: { min: 1, max: 1000, scale: 'log' } };
 const linCat = { key: 'hci', slider: { min: 0, max: 1, scale: 'linear' } };
@@ -66,8 +65,8 @@ describe('game state', () => {
 
   it('rounds and clamps positions and never mutates', () => {
     const start = newHardGame(cats, 2);
-    const s = setGuess(setGuess(start, 'pop', 0, 12.6), 'pop', 1, 5000);
-    expect(s.guesses.pop).toEqual([13, SLIDER_STEPS]);
+    const s = setGuess(setGuess(start, 'pop', 0, 12.61234), 'pop', 1, 5000);
+    expect(s.guesses.pop).toEqual([12.612, SLIDER_STEPS]);
     expect(start.guesses.pop).toEqual([null, null]);
   });
 
@@ -114,19 +113,68 @@ describe('real data fits the sliders', () => {
   it('has every country value inside its category slider range', () => {
     for (const cat of CATEGORIES) {
       for (const c of COUNTRIES) {
-        expect(c[cat.key], `${c.name}.${cat.key}`).toBeGreaterThanOrEqual(cat.slider.min);
-        expect(c[cat.key], `${c.name}.${cat.key}`).toBeLessThanOrEqual(cat.slider.max);
+        if (typeof c[cat.key] !== 'number') continue; // no recent data: never drawn for this category
+        const label = `${c.name}.${cat.key} = ${c[cat.key]}`;
+        expect(c[cat.key], label).toBeLessThanOrEqual(cat.slider.max);
+        // A log slider can't reach 0, so values below its min sit at the very start (Costa Rica's 0% army).
+        const lowest = cat.slider.scale === 'log' ? 0 : cat.slider.min;
+        expect(c[cat.key], label).toBeGreaterThanOrEqual(lowest);
+      }
+    }
+  });
+
+  it('keeps answers off the ends of log sliders, apart from true zeros', () => {
+    // Real values crammed against an end would make the slider useless for them.
+    for (const cat of CATEGORIES.filter((c) => c.slider.scale === 'log')) {
+      for (const c of COUNTRIES) {
+        const v = c[cat.key];
+        if (typeof v !== 'number' || v === 0) continue;
+        const position = toPosition(cat, v);
+        expect(position, `${c.name}.${cat.key}`).toBeGreaterThan(0);
+        expect(position, `${c.name}.${cat.key}`).toBeLessThan(SLIDER_STEPS);
       }
     }
   });
 });
 
-describe('daily split between modes', () => {
-  it('gives Hard 4 countries that never overlap with Classic, and leaves Classic unchanged', () => {
-    for (let n = 1; n < 400; n++) {
-      const eight = pickDaily(COUNTRIES, n, 8);
-      expect(new Set(eight).size).toBe(8);
-      expect(eight.slice(0, 4)).toEqual(pickDaily(COUNTRIES, n, 4));
+describe('parseGuess (typed Hard guesses)', () => {
+  const cat = (key) => CATEGORIES.find((c) => c.key === key);
+
+  it('reads bare numbers in the data unit', () => {
+    expect(parseGuess(cat('population'), '67')).toBe(67); // 67 M people
+    expect(parseGuess(cat('gdp'), '350')).toBe(350); // $350 B
+    expect(parseGuess(cat('landArea'), '350,000')).toBe(350_000);
+    expect(parseGuess(cat('lifeExpectancy'), '72.5')).toBe(72.5);
+    expect(parseGuess(cat('fertilityRate'), '.75')).toBe(0.75);
+  });
+
+  it('reads k / M / B / T suffixes as absolute amounts', () => {
+    expect(parseGuess(cat('population'), '1.4B')).toBeCloseTo(1400);
+    expect(parseGuess(cat('population'), '1.4 billion')).toBeCloseTo(1400);
+    expect(parseGuess(cat('population'), '500k')).toBeCloseTo(0.5);
+    expect(parseGuess(cat('gdp'), '$2.1 T')).toBeCloseTo(2100);
+    expect(parseGuess(cat('gdp'), '2.1tn')).toBeCloseTo(2100);
+    expect(parseGuess(cat('landArea'), '350k km²')).toBeCloseTo(350_000);
+    expect(parseGuess(cat('landArea'), '1.2 M km²')).toBeCloseTo(1_200_000);
+  });
+
+  it('does not read the k of km² as thousands', () => {
+    expect(parseGuess(cat('landArea'), '350 km²')).toBe(350);
+    expect(parseGuess(cat('landArea'), '350km2')).toBe(350);
+  });
+
+  it('rejects text that is not a number', () => {
+    for (const bad of ['', '   ', 'abc', 'B', '-5', null]) expect(parseGuess(cat('gdp'), bad), String(bad)).toBeNull();
+  });
+
+  it('reads back everything the board displays', () => {
+    for (const c of CATEGORIES) {
+      for (const country of COUNTRIES) {
+        if (typeof country[c.key] !== 'number') continue;
+        const shown = c.format(country[c.key]);
+        // Display rounds, so the check is that reading it back shows the same text again.
+        expect(c.format(parseGuess(c, shown)), `${c.key} ${shown}`).toBe(shown);
+      }
     }
   });
 });

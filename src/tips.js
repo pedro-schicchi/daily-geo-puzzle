@@ -1,14 +1,12 @@
 // Comparison tips for Hard mode (spec 5.6): the line under a slider says what the current
 // guess means, e.g. "17 M ≈ ⅕ of Germany". Display only: never part of scoring, and never
-// reads the answer of the row it's in (today's countries can't be anchors at all).
+// reads the answer of the row it's in (today's countries can't be anchors at all). Each category
+// compares with one fixed country (its tipAnchors), so the reference point never moves.
 
 import { measureOf } from './hard.js';
 
-/** Well-known countries to compare against, by iso2. A category may set `tipAnchors` instead. */
+/** Well-known countries a category's `tipAnchors` are chosen from, by iso2. */
 export const DEFAULT_ANCHORS = ['US', 'CN', 'IN', 'BR', 'RU', 'JP', 'DE', 'GB', 'FR', 'IT', 'ES', 'MX', 'CA', 'AU', 'NG', 'EG', 'ZA', 'NL', 'CH'];
-
-/** Share of the gap between two anchors the guess must pass before the tip switches (no flicker). */
-export const SWITCH_MARGIN = 0.15;
 
 /** Where a value sits on the category's slider scale (0..1 inside the range, not clamped). */
 export function scalePosition(category, value) {
@@ -18,15 +16,16 @@ export function scalePosition(category, value) {
 }
 
 /**
- * The anchors a category's tips may use: its list (or the default), minus countries without
- * data for it, minus every country in today's puzzle.
+ * A category's anchors that can be used today, in order of preference: its `tipAnchors`
+ * (first choice, backup), minus countries without data for it, minus every country in
+ * today's puzzle.
  *   pool: all countries; exclude: iso2 codes of today's Classic and Hard countries
  * Returns [{ iso2, name, value, position }].
  */
 export function usableAnchors(category, pool, exclude = []) {
   const banned = new Set(exclude.map((c) => c.toUpperCase()));
   const relative = measureOf(category) === 'relative';
-  return (category.tipAnchors ?? DEFAULT_ANCHORS)
+  return (category.tipAnchors ?? [])
     .filter((iso2) => !banned.has(iso2))
     .map((iso2) => pool.find((c) => c.iso2 === iso2))
     .filter((c) => c && Number.isFinite(c[category.key]) && !(relative && c[category.key] <= 0))
@@ -35,19 +34,11 @@ export function usableAnchors(category, pool, exclude = []) {
 }
 
 /**
- * The anchor nearest the guess on the slider's own scale. `current` (an iso2) is kept until
- * another anchor is nearer by more than SWITCH_MARGIN of the gap between the two, so the
- * name doesn't flicker while dragging across a boundary.
+ * The one country a category's tips compare with today: its first choice, or the backup
+ * when the first is in today's puzzle or has no data. null if neither can be used.
  */
-export function chooseAnchor(category, guess, anchors, current = null) {
-  if (!anchors.length) return null;
-  const at = scalePosition(category, guess) ?? 0;
-  const distance = (a) => Math.abs(a.position - at);
-  const nearest = anchors.reduce((best, a) => (distance(a) < distance(best) ? a : best));
-  const kept = anchors.find((a) => a.iso2 === current);
-  if (!kept || kept === nearest) return nearest;
-  const gap = Math.abs(kept.position - nearest.position);
-  return distance(nearest) < distance(kept) - SWITCH_MARGIN * gap ? nearest : kept;
+export function tipAnchor(category, pool, exclude = []) {
+  return usableAnchors(category, pool, exclude)[0] ?? null;
 }
 
 /** One significant figure: 0.34 -> 0.3, 27 -> 30, 1.5 -> 2. */

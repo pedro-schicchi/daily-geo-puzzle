@@ -2,58 +2,37 @@ import { describe, it, expect } from 'vitest';
 import { CATEGORIES } from '../src/categories.js';
 import { COUNTRIES } from '../data/countries.js';
 import { pickPuzzle } from '../src/daily.js';
-import { usableAnchors, chooseAnchor, tipText, tipParts, scalePosition, DEFAULT_ANCHORS } from '../src/tips.js';
+import { usableAnchors, tipAnchor, tipText, tipParts, scalePosition, DEFAULT_ANCHORS } from '../src/tips.js';
 
 const cat = (key) => CATEGORIES.find((c) => c.key === key);
 const anchor = (name, value) => ({ iso2: name.slice(0, 2).toUpperCase(), name, value });
 const pool = [
   { iso2: 'DE', name: 'Germany', population: 83.5, fertilityRate: 1.36 },
   { iso2: 'NL', name: 'Netherlands', population: 18.1, fertilityRate: 1.43 },
-  { iso2: 'IN', name: 'India', population: 1460, fertilityRate: 1.96 },
-  { iso2: 'NG', name: 'Nigeria', population: 238, fertilityRate: 4.38 },
   { iso2: 'CH', name: 'Switzerland', population: 9.09 }, // no fertility data
 ];
-const names = (list) => list.map((a) => a.name);
+const names = (list) => list.map((x) => x.name);
+const withAnchors = (key, tipAnchors) => ({ ...cat(key), tipAnchors });
 
-describe('usableAnchors', () => {
-  it('skips anchors without data for the category', () => {
-    expect(names(usableAnchors(cat('fertilityRate'), pool))).toEqual(['India', 'Germany', 'Nigeria', 'Netherlands']);
+describe('tipAnchor', () => {
+  it('always compares with the first choice, whatever the guess', () => {
+    expect(tipAnchor(withAnchors('population', ['DE', 'NL']), pool).name).toBe('Germany');
   });
-  it('never uses a country in today\'s puzzle', () => {
-    expect(names(usableAnchors(cat('population'), pool, ['DE', 'ng']))).toEqual(['India', 'Netherlands', 'Switzerland']);
+  it('uses the backup when the first choice is in today\'s puzzle', () => {
+    expect(tipAnchor(withAnchors('population', ['DE', 'NL']), pool, ['FR', 'de']).name).toBe('Netherlands');
+  });
+  it('uses the backup when the first choice has no data', () => {
+    expect(tipAnchor(withAnchors('fertilityRate', ['CH', 'NL']), pool).name).toBe('Netherlands');
   });
   it('skips zero values where a ratio is needed', () => {
     const zero = [{ iso2: 'DE', name: 'Germany', militarySpending: 0 }, { iso2: 'FR', name: 'France', militarySpending: 2 }];
-    expect(names(usableAnchors(cat('militarySpending'), zero))).toEqual(['France']);
+    expect(tipAnchor(withAnchors('militarySpending', ['DE', 'FR']), zero).name).toBe('France');
   });
-  it('lets a category bring its own list', () => {
-    expect(names(usableAnchors({ ...cat('population'), tipAnchors: ['CH'] }, pool))).toEqual(['Switzerland']);
+  it('is null when neither can be used', () => {
+    expect(tipAnchor(withAnchors('population', ['DE', 'NL']), pool, ['DE', 'NL'])).toBeNull();
   });
-});
-
-describe('chooseAnchor', () => {
-  it('picks the nearest on a log scale, not by plain difference', () => {
-    const anchors = usableAnchors(cat('population'), pool);
-    // 40 M: 43 from Germany and 22 from the Netherlands, but nearer Germany on the log slider.
-    expect(chooseAnchor(cat('population'), 40, anchors).name).toBe('Germany');
-    expect(chooseAnchor(cat('population'), 12, anchors).name).toBe('Switzerland');
-  });
-  it('picks the nearest on a linear scale', () => {
-    const anchors = usableAnchors(cat('fertilityRate'), pool);
-    expect(chooseAnchor(cat('fertilityRate'), 1.38, anchors).name).toBe('Germany');
-    expect(chooseAnchor(cat('fertilityRate'), 3.5, anchors).name).toBe('Nigeria');
-  });
-  it('keeps the current anchor near a boundary, then switches once clearly nearer', () => {
-    const c = cat('fertilityRate');
-    const anchors = usableAnchors(c, pool);
-    const mid = (1.96 + 4.38) / 2; // the boundary between India and Nigeria
-    expect(chooseAnchor(c, mid + 0.05, anchors).name).toBe('Nigeria'); // fresh: plain nearest
-    expect(chooseAnchor(c, mid + 0.05, anchors, 'IN').name).toBe('India'); // no flicker
-    expect(chooseAnchor(c, mid - 0.05, anchors, 'NG').name).toBe('Nigeria');
-    expect(chooseAnchor(c, mid + 0.3, anchors, 'IN').name).toBe('Nigeria'); // clearly nearer
-  });
-  it('is null when there is nothing to compare with', () => {
-    expect(chooseAnchor(cat('population'), 10, [])).toBeNull();
+  it('lists both, first choice first', () => {
+    expect(names(usableAnchors(withAnchors('population', ['NL', 'DE']), pool))).toEqual(['Netherlands', 'Germany']);
   });
   it('places values on the slider\'s own scale', () => {
     expect(scalePosition(cat('population'), 1)).toBe(0);
@@ -109,23 +88,34 @@ describe('tipText: points and years categories', () => {
   });
 });
 
-describe('anchor coverage', () => {
+describe('each category\'s anchors', () => {
   it('has all 17 categories', () => {
     expect(CATEGORIES).toHaveLength(17);
   });
-  it.each(CATEGORIES.map((c) => [c.key, c]))('%s has at least 6 usable anchors', (key, c) => {
-    expect(usableAnchors(c, COUNTRIES).length).toBeGreaterThanOrEqual(6);
+  it.each(CATEGORIES.map((c) => [c.key, c]))('%s has two usable anchors from the default list', (key, c) => {
+    expect(c.tipAnchors).toHaveLength(2);
+    expect(c.tipAnchors.every((iso2) => DEFAULT_ANCHORS.includes(iso2))).toBe(true);
+    expect(usableAnchors(c, COUNTRIES)).toHaveLength(2);
   });
-  it('keeps at least 6 on every day of the first two years, after removing that day\'s countries', () => {
+  it.each(CATEGORIES.map((c) => [c.key, c]))('%s compares with a country away from the slider\'s ends', (key, c) => {
+    const { position } = tipAnchor(c, COUNTRIES);
+    expect(position).toBeGreaterThan(0.2);
+    expect(position).toBeLessThan(0.8);
+  });
+  it('never compares with one of the day\'s countries, and rarely has to go without', () => {
+    let days = 0;
+    let without = 0;
     for (let n = 1; n <= 730; n++) {
       const p = pickPuzzle(COUNTRIES, CATEGORIES, n, { countryCount: 4, categoryCount: 3 });
-      const today = [...p.classic, ...p.hard].map((c) => c.iso2);
+      const today = [...p.classic, ...p.hard].map((x) => x.iso2);
       for (const c of p.categories) {
-        const anchors = usableAnchors(c, COUNTRIES, today);
-        expect(anchors.length, `#${n} ${c.key}`).toBeGreaterThanOrEqual(6);
-        expect(anchors.some((a) => today.includes(a.iso2)), `#${n} ${c.key}`).toBe(false);
+        days += 1;
+        const anchor = tipAnchor(c, COUNTRIES, today);
+        if (!anchor) without += 1; // both are in today's puzzle: the line keeps the range
+        else expect(today.includes(anchor.iso2), `#${n} ${c.key}`).toBe(false);
       }
     }
+    expect(without / days).toBeLessThan(0.01);
   });
   it('every default anchor is in the country pool', () => {
     expect(DEFAULT_ANCHORS.filter((iso2) => !COUNTRIES.some((c) => c.iso2 === iso2))).toEqual([]);

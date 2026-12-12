@@ -15,7 +15,7 @@ import {
   renderChrome, renderClassic, showMessage, renderStats, startCountdown, CLASSIC_LEGEND,
   longDate, liveStreak, renderStreakChip, openDatePicker, classicSpotOn,
 } from './ui.js';
-import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn } from './ui-hard.js';
+import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn, setTipContext } from './ui-hard.js';
 import { playReveal, stopReveal } from './reveal.js';
 import { roundAnnouncement, goatImage } from './goat.js';
 import { renderHome, startHomeCountdown, modeCardStatus } from './ui-home.js';
@@ -49,6 +49,8 @@ if (params.has('date') && params.get('date') !== key) {
 // Today's 3 categories (shared by both modes) and 4 countries per mode (never overlapping).
 const puzzle = pickPuzzle(COUNTRIES, CATEGORIES, number, { countryCount: PER_DAY, categoryCount: CATEGORIES_PER_DAY });
 const categories = puzzle.categories;
+// Hard's comparison tips may name any well-known country except today's (that would give answers away).
+setTipContext(COUNTRIES, [...puzzle.classic, ...puzzle.hard].map((c) => c.iso2));
 
 const MODES = {
   classic: {
@@ -325,6 +327,21 @@ pageEl.addEventListener('change', (event) => {
     update(setGuess(state, cat.key, Number(box.dataset.index), toPosition(cat, guess.value)));
   }
   updateHardCell(box, state, categories, current().countries, page); // shows the guess, or undoes bad text
+  // The tip line isn't live (it changes on every drag step); a typed guess announces it once,
+  // 500ms after typing stops, unless a message about the guess is showing instead.
+  clearTimeout(tipTimer);
+  if (guess && !guess.clamped) {
+    const line = document.getElementById(box.getAttribute('aria-describedby'));
+    tipTimer = setTimeout(() => {
+      if (line?.isConnected && line.textContent) showMessage(line.textContent);
+    }, 500);
+  }
+});
+
+// Typing again cancels a tip announcement still waiting.
+let tipTimer;
+pageEl.addEventListener('input', (event) => {
+  if (event.target.matches('input.slider-value')) clearTimeout(tipTimer);
 });
 
 // Hard: Enter moves to the next box (which also commits this one); after the last, to Next / Submit.

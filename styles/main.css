@@ -525,12 +525,15 @@ main {
 .slider-track input[type=range].unset:focus-visible::-webkit-slider-thumb { border-color: var(--color-accent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 22%, transparent); }
 .slider-track input[type=range].unset:focus-visible::-moz-range-thumb { border-color: var(--color-accent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 22%, transparent); }
 
-/* Comparison-tip line: reserved under every slider (empty until tips arrive). */
+/* Comparison-tip line under every slider (spec 5.6): the range while untouched, then what the
+   guess compares with ("17 M ≈ ⅕ of Germany"). Always one line tall, so rows never jump. */
 .tip {
   grid-column: 1 / -1; min-height: 24px;
   display: flex; align-items: center; gap: var(--space-2);
   font-size: var(--text-sm); color: var(--color-ink-muted);
 }
+.tip svg { flex: none; width: 16px; height: 16px; }
+.tip b { color: var(--color-ink); font-weight: var(--weight-semibold); }
 
 /* Checked: closeness pill top right; your guess as a 22px ghost thumb, the real value as the
    marker, and the stretch between them in the band colour. Positions are 0..1 along the track

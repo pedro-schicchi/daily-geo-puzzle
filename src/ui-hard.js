@@ -1,12 +1,33 @@
 // Hard mode page: one category per page, the day's countries down the page, each with a
 // slider and a box to type the guess into.
 
-import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore } from './ui.js';
+import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore, svgIcon } from './ui.js';
 import { SLIDER_STEPS, MAX_CELL_POINTS, BANDS, toValue, isRoundComplete, scoreHard } from './hard.js';
 import { goatImage } from './goat.js';
 import { isLocked, currentRound } from './rounds.js';
+import { usableAnchors, chooseAnchor, tipParts } from './tips.js';
 
 const MIDDLE = SLIDER_STEPS / 2;
+
+// Comparison tips: the countries they may compare with, and today's countries, which they
+// never may (set once by main.js). Each row remembers its anchor so the name doesn't flicker.
+let tipPool = [];
+let tipExclude = [];
+const anchorCache = new Map(); // category key -> usable anchors
+const rowAnchor = new Map(); // "key:index" -> iso2 of the anchor shown
+
+/** pool: every country; exclude: iso2 of today's Classic and Hard countries. */
+export function setTipContext(pool, exclude) {
+  tipPool = pool;
+  tipExclude = exclude;
+  anchorCache.clear();
+  rowAnchor.clear();
+}
+
+function anchorsFor(cat) {
+  if (!anchorCache.has(cat.key)) anchorCache.set(cat.key, usableAnchors(cat, tipPool, tipExclude));
+  return anchorCache.get(cat.key);
+}
 
 export function renderHard(state, countries, categories, page) {
   const result = scoreHard(countries, categories, state.guesses);
@@ -49,12 +70,16 @@ export function renderHard(state, countries, categories, page) {
     box.dataset.key = cat.key;
     box.dataset.index = i;
     box.setAttribute('aria-label', `${cat.label}: type a guess for ${country.name}`);
+    // The tip line: the slider's range while untouched, then what the guess compares with.
+    // It describes both inputs, but isn't live: main.js announces it once after typing.
+    const tip = el('p', { className: 'tip', id: `tip-${cat.key}-${i}` });
+    slider.setAttribute('aria-describedby', tip.id);
+    box.setAttribute('aria-describedby', tip.id);
     const row = el('li', { className: 'guess-row' },
       countryLabel(country),
       el('div', { className: 'value-field' }, box),
       track,
-      // Reserved for comparison tips (spec 5.6), so the row never jumps when they arrive.
-      el('p', { className: 'tip' }));
+      tip);
     showHardCell(row, cat, position);
     return row;
   });
@@ -97,6 +122,28 @@ function showHardCell(row, cat, position) {
   slider.style.setProperty('--fill', String(sliderFill(position)));
   // Echo the guess back in the game's own format ("1.4b" becomes "1.40 B").
   box.value = set ? cat.format(toValue(cat, position)) : '';
+  showTip(row.querySelector('.tip'), cat, Number(slider.dataset.index), position);
+}
+
+const tipIcon = () => svgIcon('0 0 16 16', [['path', { d: 'M2 12h3V7H2zM6.5 12h3V3h-3zM11 12h3V9h-3z' }]],
+  { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' });
+
+function showTip(line, cat, index, position) {
+  if (!line) return;
+  if (position == null) {
+    fill(line, el('span', {}, `${rangeNote(cat)} on the slider`));
+    return;
+  }
+  const guess = toValue(cat, position);
+  const id = `${cat.key}:${index}`;
+  const anchor = chooseAnchor(cat, guess, anchorsFor(cat), rowAnchor.get(id));
+  if (!anchor) {
+    fill(line);
+    return;
+  }
+  rowAnchor.set(id, anchor.iso2);
+  const { lead, comparison } = tipParts(cat, guess, anchor);
+  fill(line, tipIcon(), el('span', {}, `${lead} `, el('b', {}, comparison)));
 }
 
 /** Hard: the countries guessed spot on (full points) in a checked round. */

@@ -21,3 +21,28 @@ describe('liveStreak', () => {
     expect(liveStreak({ streak: 0, lastPlayed: null }, 1)).toBe(0);
   });
 });
+
+import { sliderFill, revealPositions } from '../src/ui-hard.js';
+
+describe('sliderFill', () => {
+  it('is empty while the slider is untouched', () => {
+    expect(sliderFill(null)).toBe(0);
+    expect(sliderFill(undefined)).toBe(0);
+  });
+  it('follows the slider position, 0..1', () => {
+    expect(sliderFill(0)).toBe(0);
+    expect(sliderFill(373)).toBeCloseTo(0.373);
+    expect(sliderFill(1000)).toBe(1);
+  });
+});
+
+describe('revealPositions', () => {
+  it('tints from the lower to the higher of guess and real value', () => {
+    expect(revealPositions(559, 527)).toEqual({ '--guess': '0.559', '--answer': '0.527', '--gap-from': '0.527', '--gap-to': '0.559' });
+    expect(revealPositions(373, 382)['--gap-from']).toBe('0.373');
+  });
+  it('has no gap when the guess is spot on', () => {
+    const p = revealPositions(471, 471);
+    expect(p['--gap-from']).toBe(p['--gap-to']);
+  });
+});

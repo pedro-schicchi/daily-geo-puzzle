@@ -449,113 +449,148 @@ main {
 .miss .points { color: var(--color-miss); }
 
 
-/* ---------- Hard: a slider per country ---------- */
-.guess-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+/* ---------- Hard: a value field and a slider per country ---------- */
+.guess-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .guess-row {
-  display: grid;
-  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  background: var(--color-surface);
+  border: var(--border-thick) solid var(--color-line);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-fast) var(--ease-standard);
 }
-.guess-row.filled { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
-.guess-row.revealed { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto; }
-.guess-row.great { border-color: var(--great); background: color-mix(in srgb, var(--great) 12%, var(--card)); }
-.guess-row.close { border-color: var(--close); background: color-mix(in srgb, var(--close) 12%, var(--card)); }
-.guess-row.miss  { border-color: var(--miss);  background: color-mix(in srgb, var(--miss) 10%, var(--card)); }
-.guess-input { min-width: 0; }
-.row-points { font-size: 1rem; }
-.closeness { margin: 0 0 0.1rem; font-size: 0.9rem; font-weight: 700; }
-.guess-row.great .closeness { color: var(--great); }
-.guess-row.close .closeness { color: var(--close); }
-.guess-row.miss .closeness { color: var(--miss); }
-.guess-row.revealed .slider-track { margin-top: 0.9rem; } /* room for the marker's dot above the line */
-.reveal-line { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; flex-wrap: wrap; }
+.guess-row:not(.revealed):focus-within { border-color: var(--color-accent); } /* active: dragging or typing */
 
+/* Value field: typed guesses ("67", "1.4B"); echoes the guess in the category's own format. */
+.value-field {
+  display: flex; align-items: center;
+  min-height: var(--tap); padding: 0 var(--space-3);
+  border: var(--border-thick) solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
+}
+.value-field:focus-within { border-color: var(--color-accent); box-shadow: var(--ring-focus); }
 .slider-value {
-  display: block;
-  width: 100%;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
+  width: 8ch; min-width: 6ch; max-width: 13ch;
+  field-sizing: content; /* grows for long values like "12.3 per 100k" where supported */
+  min-height: 40px; padding: 0; border: 0; background: transparent;
+  color: var(--color-ink); text-align: right;
+  font: var(--weight-semibold) var(--text-lg) / 1 var(--font-figure);
   font-variant-numeric: tabular-nums;
-  text-align: center;
-  padding: 0.15rem 0;
-  border: 0;
-  border-bottom: 1px dashed var(--border); /* hints that it can be typed in */
-  border-radius: 4px 4px 0 0;
-  background: transparent;
-  color: var(--accent);
 }
-.slider-value::placeholder { color: var(--muted); font-weight: 500; font-style: italic; opacity: 1; }
-.slider-value:hover { border-bottom-color: var(--muted); }
-.slider-value:focus { outline: 2px solid var(--accent); background: var(--card); }
-.slider-track { position: relative; display: flex; align-items: center; }
-.slider-track input { width: 100%; accent-color: var(--accent); margin: 0.5rem 0; }
-/* Untouched slider: clearly empty, so its middle position doesn't read as an answer.
-   No filled track, and a hollow thumb. Touching it still counts as a guess (main.js). */
-.slider-track input.unset {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 1.25rem;
-  background: transparent;
-  cursor: pointer;
-}
-.slider-track input.unset::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border);
-}
-.slider-track input.unset::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border);
-}
-.slider-track input.unset::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  margin-top: -7px; /* centre on the 4px track */
-  border: 2px dashed var(--muted);
-  border-radius: 50%;
-  background: var(--card);
-}
-.slider-track input.unset::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 2px dashed var(--muted);
-  border-radius: 50%;
-  background: var(--card);
-}
-.slider-track input.unset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.slider-value:focus, .slider-value:focus-visible { outline: none; box-shadow: none; }
+.slider-value::placeholder { color: var(--color-ink-muted); font: italic var(--weight-regular) var(--text-sm) / 1 var(--font-body); opacity: 1; }
+/* Untouched: the field looks empty and sunken, so the slider's middle doesn't read as an answer. */
+.guess-row:not(.filled) .value-field { border-style: dashed; background: var(--color-surface-sunken); }
 
-/* The real value after a round is checked: a line with a dot on top. Uses the text colour,
-   so it's dark in light mode and light in dark mode (the hint just says "the line"). */
+/* Slider: 44px hit area, 8px track. --fill (0..1, from ui-hard.js) is how far the accent fill
+   reaches: to the thumb's centre, which travels from 14px to 100% - 14px (a 28px thumb). */
+.slider-track { grid-column: 1 / -1; position: relative; display: flex; align-items: center; }
+.slider-track input[type=range] {
+  --fill: 0;
+  --track-fill: linear-gradient(to right, var(--color-accent) calc(14px + (100% - 28px) * var(--fill)), transparent 0);
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: var(--tap); margin: 0;
+  background: transparent; cursor: pointer;
+}
+.slider-track input[type=range]:focus-visible { box-shadow: none; } /* the thumb shows focus instead */
+.slider-track input[type=range]::-webkit-slider-runnable-track {
+  height: 8px; border-radius: var(--radius-pill);
+  background: var(--track-fill), var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.slider-track input[type=range]::-moz-range-track {
+  height: 8px; border-radius: var(--radius-pill);
+  background: var(--track-fill), var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.slider-track input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  box-sizing: border-box; width: 28px; height: 28px; margin-top: -10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent); border: 3px solid var(--color-surface);
+  box-shadow: 0 2px 0 var(--color-accent-deep), 0 0 0 1px var(--color-accent-deep);
+  transition: transform var(--duration-fast) var(--ease-bounce), box-shadow var(--duration-fast) var(--ease-standard);
+}
+.slider-track input[type=range]::-moz-range-thumb {
+  box-sizing: border-box; width: 28px; height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent); border: 3px solid var(--color-surface);
+  box-shadow: 0 2px 0 var(--color-accent-deep), 0 0 0 1px var(--color-accent-deep);
+  transition: transform var(--duration-fast) var(--ease-bounce), box-shadow var(--duration-fast) var(--ease-standard);
+}
+/* Active (grabbed or focused): thumb scaled 1.12 with an 8px accent halo. */
+.slider-track input[type=range]:is(:active, :focus-visible):not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 2px 0 var(--color-accent-deep), 0 0 0 8px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+.slider-track input[type=range]:is(:active, :focus-visible):not(:disabled)::-moz-range-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 2px 0 var(--color-accent-deep), 0 0 0 8px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+/* Untouched: no fill and a hollow dashed thumb in the middle. Touching it still counts as a guess (main.js). */
+.slider-track input[type=range].unset { --track-fill: linear-gradient(transparent, transparent); }
+.slider-track input[type=range].unset::-webkit-slider-thumb { background: var(--color-surface); border: var(--border-thick) dashed var(--color-line-strong); box-shadow: none; }
+.slider-track input[type=range].unset::-moz-range-thumb { background: var(--color-surface); border: var(--border-thick) dashed var(--color-line-strong); box-shadow: none; }
+.slider-track input[type=range].unset:focus-visible::-webkit-slider-thumb { border-color: var(--color-accent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.slider-track input[type=range].unset:focus-visible::-moz-range-thumb { border-color: var(--color-accent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+
+/* Comparison-tip line: reserved under every slider (empty until tips arrive). */
+.tip {
+  grid-column: 1 / -1; min-height: 24px;
+  display: flex; align-items: center; gap: var(--space-2);
+  font-size: var(--text-sm); color: var(--color-ink-muted);
+}
+
+/* Checked: closeness pill top right; your guess as a 22px ghost thumb, the real value as the
+   marker, and the stretch between them in the band colour. Positions are 0..1 along the track
+   (--guess, --answer, --gap-from, --gap-to from ui-hard.js), mapped to the thumb's travel. */
+.guess-row.revealed { padding-bottom: var(--space-3); }
+.guess-row.great { --band: var(--color-great); }
+.guess-row.close { --band: var(--color-close); }
+.guess-row.miss { --band: var(--color-miss); }
+.closeness {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
+  font-weight: var(--weight-bold); font-size: var(--text-sm); white-space: nowrap;
+}
+.closeness .points { font-size: var(--text-md); }
+.closeness.great { background: var(--color-great-soft); color: var(--color-great); }
+.closeness.close { background: var(--color-close-soft); color: var(--color-close); }
+.closeness.miss { background: var(--color-miss-soft); color: var(--color-miss); }
+.guess-row.revealed input[type=range] {
+  --track-fill: linear-gradient(to right,
+    transparent calc(11px + (100% - 22px) * var(--gap-from)),
+    var(--band) 0, var(--band) calc(11px + (100% - 22px) * var(--gap-to)),
+    transparent 0);
+  cursor: default;
+}
+.guess-row.revealed input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -7px; background: var(--color-surface); border: 3px solid var(--color-ink-muted); box-shadow: none; }
+.guess-row.revealed input[type=range]::-moz-range-thumb { width: 22px; height: 22px; background: var(--color-surface); border: 3px solid var(--color-ink-muted); box-shadow: none; }
+/* The real value: a 4px ink line, 26px tall, with a 10px dot on top and a halo in the surface
+   colour so it reads on any fill. Uses --color-marker, so it's dark in light mode and light in dark. */
 .answer-marker {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 4px;
-  margin-left: -2px;
+  position: absolute; top: 50%;
+  left: calc(11px + (100% - 22px) * var(--answer));
+  width: 4px; height: 26px; margin: -13px 0 0 -2px;
   border-radius: 2px;
-  background: var(--fg);
-  box-shadow: 0 0 0 1px var(--card); /* keeps it apart from the slider thumb and track */
+  background: var(--color-marker);
+  box-shadow: 0 0 0 2px var(--color-surface);
   pointer-events: none;
 }
 .answer-marker::before {
   content: "";
-  position: absolute;
-  left: 50%;
-  top: -8px;
-  width: 9px;
-  height: 9px;
-  margin-left: -4.5px;
-  border-radius: 50%;
-  background: var(--fg);
-  box-shadow: 0 0 0 1px var(--card);
+  position: absolute; left: 50%; top: -6px;
+  width: 10px; height: 10px; margin-left: -5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-marker);
+  box-shadow: 0 0 0 2px var(--color-surface);
 }
+.reveal-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--color-ink-muted); }
+.reveal-line span + span::before { content: "·"; margin-right: var(--space-2); }
+.reveal-line b { color: var(--color-ink); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+
 
 /* ---------- Action bar: Back, progress, primary ---------- */
 .actions { display: flex; align-items: center; gap: var(--space-3); }
@@ -603,7 +638,3 @@ dialog::backdrop { background: var(--color-scrim); }
 .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 0.5rem; margin-bottom: 1rem; }
 .stats-grid strong { display: block; font-size: 1.5rem; }
 
-@media (max-width: 480px) {
-  .guess-row { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem; }
-  .guess-row.revealed { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto; }
-}

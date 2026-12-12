@@ -22,21 +22,19 @@ export function renderHard(state, countries, categories, page) {
 
     if (done) {
       const cell = result.rows[cat.key].cells[i];
-      // Marker (a line with a dot on top) where the real answer sits on the slider.
-      track.append(el('span', {
-        className: 'answer-marker',
-        title: 'Real value',
-        style: `left: ${(cell.answerPosition / SLIDER_STEPS) * 100}%`,
-      }));
+      // Your guess stays as a ghost thumb; the marker (a line with a dot on top) is the real
+      // value, and the stretch of track between them is tinted in the band's colour.
+      Object.entries(revealPositions(position, cell.answerPosition))
+        .forEach(([name, value]) => track.style.setProperty(name, value));
+      track.append(el('span', { className: 'answer-marker', title: 'Real value' }));
       return el('li', { className: `guess-row revealed ${cell.band}` },
-        countryLabel(country),
-        el('div', { className: 'guess-input' },
-          el('p', { className: 'closeness' }, cell.label),
-          el('div', { className: 'reveal-line' },
-            el('span', {}, `You: ${cat.format(toValue(cat, position))}`),
-            el('strong', {}, `Real: ${cat.format(country[cat.key])}`)),
-          track),
-        el('strong', { className: 'row-points' }, `+${cell.points}`));
+        countryLabel(country, null),
+        el('p', { className: `closeness ${cell.band}` },
+          cell.label, ' ', el('strong', { className: 'points' }, `+${cell.points}`)),
+        track,
+        el('p', { className: 'reveal-line' },
+          el('span', {}, 'You: ', el('b', {}, cat.format(toValue(cat, position)))),
+          el('span', {}, 'Real: ', el('b', {}, cat.format(country[cat.key])))));
     }
 
     // Typeable alternative to dragging: "67", "1.4B", "350k" (read by readGuess in main.js).
@@ -46,7 +44,12 @@ export function renderHard(state, countries, categories, page) {
     box.dataset.key = cat.key;
     box.dataset.index = i;
     box.setAttribute('aria-label', `${cat.label}: type a guess for ${country.name}`);
-    const row = el('li', { className: 'guess-row' }, countryLabel(country), el('div', { className: 'guess-input' }, box, track));
+    const row = el('li', { className: 'guess-row' },
+      countryLabel(country),
+      el('div', { className: 'value-field' }, box),
+      track,
+      // Reserved for comparison tips (spec 5.6), so the row never jumps when they arrive.
+      el('p', { className: 'tip' }));
     showHardCell(row, cat, position);
     return row;
   });
@@ -86,8 +89,23 @@ function showHardCell(row, cat, position) {
   row.classList.toggle('filled', set);
   slider.classList.toggle('unset', !set);
   if (set) slider.value = position;
+  slider.style.setProperty('--fill', String(sliderFill(position)));
   // Echo the guess back in the game's own format ("1.4b" becomes "1.40 B").
   box.value = set ? cat.format(toValue(cat, position)) : '';
+}
+
+/** How much of the slider's track is filled (0..1): none while the slider is untouched. */
+export function sliderFill(position) {
+  return position == null ? 0 : position / SLIDER_STEPS;
+}
+
+/**
+ * CSS variables for a checked row's slider, each 0..1 along the track: the guess (ghost
+ * thumb), the real value (marker) and the tinted stretch between them.
+ */
+export function revealPositions(guess, answer) {
+  const [g, a] = [guess / SLIDER_STEPS, answer / SLIDER_STEPS];
+  return { '--guess': String(g), '--answer': String(a), '--gap-from': String(Math.min(g, a)), '--gap-to': String(Math.max(g, a)) };
 }
 
 function rangeNote(cat) {

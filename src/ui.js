@@ -166,25 +166,6 @@ export function renderPager({ categories, page, state, current, canCheck, progre
   $('progress').textContent = progress;
 }
 
-/** The final summary: total, each round's score, and the player's statistics. */
-export function renderSummary({ done, result, categories, stats, modeLabel, counted, legend }) {
-  $('result').hidden = !done;
-  if (!done) return;
-  $('result-title').textContent = `${result.total} / ${result.max} points`;
-  $('result-detail').textContent = verdict(result.total / result.max);
-  fill($('round-list'), ...categories.map((cat) => {
-    const row = result.rows[cat.key];
-    return el('li', { className: row.band }, el('span', {}, cat.label), el('strong', {}, `${row.points} / ${row.max}`));
-  }));
-  $('summary-stats-title').textContent = `Your ${modeLabel} statistics`;
-  $('summary-stats').innerHTML = statsHtml(stats) +
-    (counted ? '' : '<p class="muted">This was an earlier puzzle, so it isn\'t counted here.</p>');
-  const [great, close, miss] = legend;
-  $('legend-great').textContent = great;
-  $('legend-close').textContent = close;
-  $('legend-miss').textContent = miss;
-}
-
 /**
  * Classic page: the day's countries in the player's order for one category.
  * While playing, items are dragged (see sortable.js) or moved with the arrow keys.
@@ -238,7 +219,8 @@ export function renderClassic(state, countries, categories, page) {
 /** Legend for Classic's colours (game.js cellBand: great, close, miss), used by the final summary. */
 export const CLASSIC_LEGEND = ['exact', 'one off', 'further'];
 
-function verdict(ratio) {
+/** The verdict line under the final score. */
+export function verdict(ratio) {
   if (ratio === 1) return 'Perfect board! 🌍';
   if (ratio >= 0.75) return 'Excellent: you know your world.';
   if (ratio >= 0.5) return 'Solid effort.';
@@ -255,7 +237,7 @@ export function renderStats(stats, modeLabel) {
 }
 
 /** Played / average / best / streak grid, used by the stats dialog and the final summary. */
-function statsHtml(stats) {
+export function statsHtml(stats) {
   const avg = stats.played ? Math.round(stats.totalPoints / stats.played) : 0;
   return `
     <div class="stats-grid">

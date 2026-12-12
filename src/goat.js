@@ -8,6 +8,11 @@ const GOAT_URLS = Object.fromEntries(
   })).map(([path, url]) => [path.match(/goat-([a-z-]+)\.svg$/)[1], url]),
 );
 
+/** URL of a goat expression's SVG. */
+export function goatUrl(expression) {
+  return GOAT_URLS[expression] ?? '';
+}
+
 /** Share of the maximum for each result expression, best first (spec: ≥ 85%, 50–84%, below). */
 const MOODS = [
   { mood: 'spot-on', minRatio: 0.85 },
@@ -39,7 +44,7 @@ export const MOOD_ALT = {
 export function goatImage(expression, { size = 'md', alt = '', className = '' } = {}) {
   return Object.assign(document.createElement('img'), {
     className: `goat goat-${size} ${className}`.trim(),
-    src: GOAT_URLS[expression] ?? '',
+    src: goatUrl(expression),
     alt,
     decoding: 'async',
   });

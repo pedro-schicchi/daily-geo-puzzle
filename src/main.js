@@ -12,7 +12,7 @@ import {
 import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
 import {
-  renderChrome, renderClassic, renderSummary, showMessage, renderStats, startCountdown, CLASSIC_LEGEND,
+  renderChrome, renderClassic, showMessage, renderStats, startCountdown, CLASSIC_LEGEND,
   longDate, liveStreak, renderStreakChip, openDatePicker, classicSpotOn,
 } from './ui.js';
 import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn } from './ui-hard.js';
@@ -20,6 +20,7 @@ import { playReveal, stopReveal } from './reveal.js';
 import { roundAnnouncement, goatImage } from './goat.js';
 import { renderHome, startHomeCountdown, modeCardStatus } from './ui-home.js';
 import { rulesHtml } from './rules.js';
+import { renderSummary } from './ui-results.js';
 import { makeSortable } from './sortable.js';
 import { shareClassic, shareHard, share } from './share.js';
 
@@ -95,7 +96,7 @@ function draw() {
   document.body.dataset.view = showHome ? 'home' : showResults ? 'results' : 'rounds';
   document.getElementById('home').hidden = !showHome;
   document.getElementById('home-btn').hidden = showHome;
-  document.querySelector('.mode-tabs').hidden = showHome;
+  document.querySelector('.mode-tabs').hidden = showHome || showResults;
   // The results screen replaces the round pages; "Review rounds" brings them back.
   for (const id of ['steps', 'page']) document.getElementById(id).hidden = showHome || showResults;
   document.querySelector('.actions').hidden = showHome || showResults;
@@ -107,8 +108,19 @@ function draw() {
     modeLabel: current().label,
     counted: isToday,
     legend: current().legend,
+    number,
+    shareTitle: showResults ? current().shareText(result).split('\n')[0] : '',
+    otherMode: showResults ? unfinishedOtherMode() : null,
   });
   renderStreakChip(liveStreak(loadStats(mode), todayNumber), current().label);
+}
+
+/** The other mode, to offer from the results screen while it isn't finished. */
+function unfinishedOtherMode() {
+  const other = Object.keys(MODES).find((m) => m !== mode);
+  const saved = loadProgress(key, other);
+  const finished = MODES[other].isValid(saved) && saved.status === 'done';
+  return finished ? null : { key: other, label: MODES[other].label };
 }
 
 /** Each mode's card on the home screen, from its saved game. */
@@ -346,6 +358,11 @@ document.getElementById('submit-btn').addEventListener('click', () => {
 });
 
 document.getElementById('review-btn').addEventListener('click', () => showView('rounds'));
+document.getElementById('other-mode-btn').addEventListener('click', (event) => {
+  switchMode(event.currentTarget.dataset.mode);
+  window.scrollTo({ top: 0 });
+  document.querySelector('.mode-tabs [aria-selected="true"]').focus();
+});
 document.getElementById('results-btn').addEventListener('click', () => showView('results'));
 
 document.getElementById('share-btn').addEventListener('click', async () => {

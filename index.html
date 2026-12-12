@@ -84,23 +84,51 @@
     <p id="message" class="message" role="status" aria-live="polite"></p>
 
     <!-- Results screen after the final round: replaces the round pages (main.js, `view`). -->
-    <section id="result" class="card result" aria-labelledby="result-title" hidden>
-      <p class="page-count">Final score</p>
-      <h2 id="result-title"></h2>
-      <p id="result-detail"></p>
-      <ol id="round-list" class="round-list"></ol>
-      <h3 id="summary-stats-title" class="summary-heading"></h3>
-      <div id="summary-stats"></div>
-      <p class="legend">
-        <span class="dot great"></span><span id="legend-great"></span>
-        <span class="dot close"></span><span id="legend-close"></span>
-        <span class="dot miss"></span><span id="legend-miss"></span>
-      </p>
-      <div class="result-actions">
-        <button id="share-btn" class="btn btn-lg">Share result</button>
-        <button id="review-btn" class="btn btn-secondary btn-lg">Review rounds</button>
+    <section id="result" class="results" aria-labelledby="result-title" hidden>
+      <div class="col">
+        <section class="hero-card topo">
+          <p id="result-eyebrow" class="eyebrow"></p>
+          <h1 id="result-title" tabindex="-1"></h1>
+          <p class="score-big"><span id="result-score"></span><small id="result-max"></small><span class="visually-hidden"> points</span></p>
+          <p id="result-detail" class="result-detail"></p>
+          <div id="mountain"></div>
+        </section>
+
+        <section id="streak-banner" class="streak-banner" aria-label="Streak" hidden>
+          <span id="streak-goat"></span>
+          <div><b id="streak-days"></b><p id="streak-note"></p></div>
+        </section>
+
+        <div class="result-actions">
+          <button id="share-btn" class="btn btn-lg">Share result</button>
+          <button id="review-btn" class="btn btn-secondary btn-lg">Review rounds</button>
+        </div>
+        <p class="result-next muted">
+          <span id="next-puzzle">Next puzzle in <span id="countdown" class="num"></span></span><span id="other-mode-wrap" hidden><button id="other-mode-btn" type="button" class="link-btn"></button></span>
+        </p>
       </div>
-      <p class="muted" id="next-puzzle">Next puzzle in <span id="countdown"></span></p>
+
+      <div class="col">
+        <section class="card" aria-labelledby="rounds-title">
+          <h2 id="rounds-title" class="section">Rounds</h2>
+          <ol id="round-list" class="round-rows"></ol>
+          <p class="legend">
+            <span><i class="great"></i><span id="legend-great"></span></span>
+            <span><i class="close"></i><span id="legend-close"></span></span>
+            <span><i class="miss"></i><span id="legend-miss"></span></span>
+          </p>
+        </section>
+
+        <section class="card" aria-labelledby="summary-stats-title">
+          <h2 id="summary-stats-title" class="section"></h2>
+          <div id="summary-stats"></div>
+        </section>
+
+        <section class="card" aria-labelledby="share-preview-title">
+          <h2 id="share-preview-title" class="section">Share preview</h2>
+          <div id="share-preview" class="share-card"></div>
+        </section>
+      </div>
     </section>
   </main>
   <footer class="credits">Data: World Bank, World Development Indicators (CC BY 4.0)</footer>

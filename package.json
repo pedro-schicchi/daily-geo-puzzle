@@ -14,5 +14,8 @@
   "devDependencies": {
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "flag-icons": "^7.8.0"
   }
 }

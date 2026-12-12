@@ -6,7 +6,7 @@ import {
   getPlayDate, dateKey, parseDateKey, resolvePlayDate, puzzleNumber, pickPuzzle, msUntilTomorrow, LAUNCH_DATE,
 } from './daily.js';
 import { newGame, moveCountry, checkRound, isValidState } from './game.js';
-import { newHardGame, setGuess, checkHardRound, isValidHardState, parseGuess, toPosition } from './hard.js';
+import { newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition } from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
 import { renderChrome, renderClassic, renderSummary, showMessage, renderStats, startCountdown, CLASSIC_LEGEND } from './ui.js';
@@ -69,13 +69,20 @@ let mode;
 let state;
 let result;
 let page = 0; // which round's page is showing; not saved (a visit resumes at the next unchecked round)
+// 'rounds' (the round pages) or 'results' (the results screen, once the game is done).
+let view = 'rounds';
 const current = () => MODES[mode];
 
 function draw() {
   result = current().render(state, current().countries, page);
   const done = state.status === 'done';
+  const showResults = done && view === 'results';
+  // The results screen replaces the round pages; "Review rounds" brings them back.
+  for (const id of ['steps', 'page']) document.getElementById(id).hidden = showResults;
+  document.querySelector('.actions').hidden = showResults;
+  document.getElementById('results-btn').hidden = !done || showResults;
   renderSummary({
-    done, result, categories,
+    done: showResults, result, categories,
     stats: done ? loadStats(mode) : null,
     modeLabel: current().label,
     counted: isToday,
@@ -83,13 +90,22 @@ function draw() {
   });
 }
 
+function showView(next) {
+  view = next;
+  if (view === 'rounds') page = 0;
+  showMessage('');
+  draw();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function switchMode(next) {
   mode = MODES[next] ? next : 'classic';
   saveSetting('mode', mode);
   const saved = loadProgress(key, mode);
   state = current().isValid(saved) ? saved : current().fresh();
-  // Pick up where the player left off; a finished game opens on round 1 to look back through.
+  // Pick up where the player left off; a finished game opens on its results.
   page = state.status === 'done' ? 0 : currentRound(state, categories);
+  view = state.status === 'done' ? 'results' : 'rounds';
   renderChrome(mode, number, current());
   draw();
   showMessage('');
@@ -196,15 +212,16 @@ pageEl.addEventListener('change', (event) => {
   const box = event.target.closest('input.slider-value');
   if (!box || mode !== 'hard') return;
   const cat = categories.find((c) => c.key === box.dataset.key);
-  const value = parseGuess(cat, box.value);
+  const guess = readGuess(cat, box.value);
   const { min, max } = cat.slider;
-  if (value == null) {
+  if (guess == null) {
     if (box.value.trim()) showMessage('Type a number, like 67, 1.4B or 350k.');
   } else {
-    showMessage(value < min || value > max
+    // Any guess moved inside the range says so: the box then shows the end value, not the typed one.
+    showMessage(guess.clamped
       ? `${cat.label} goes from ${cat.format(min)} to ${cat.format(max)}, so your guess was moved to the end.`
       : '');
-    update(setGuess(state, cat.key, Number(box.dataset.index), toPosition(cat, value)));
+    update(setGuess(state, cat.key, Number(box.dataset.index), toPosition(cat, guess.value)));
   }
   updateHardCell(box, state, categories, current().countries, page); // shows the guess, or undoes bad text
 });
@@ -233,13 +250,17 @@ document.getElementById('submit-btn').addEventListener('click', () => {
     recordResult(number, state.score, mode); // before drawing, so the summary's stats include today
     startCountdown(msUntilTomorrow);
   }
-  draw();
   if (state.status === 'done') {
-    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showView('results'); // the last round: on to the results screen
+    document.getElementById('review-btn').focus({ preventScroll: true });
   } else {
+    draw();
     document.getElementById('next-btn').focus();
   }
 });
+
+document.getElementById('review-btn').addEventListener('click', () => showView('rounds'));
+document.getElementById('results-btn').addEventListener('click', () => showView('results'));
 
 document.getElementById('share-btn').addEventListener('click', async () => {
   showMessage(await share(current().shareText(result)));

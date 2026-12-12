@@ -43,11 +43,12 @@
       <span id="progress" class="muted"></span>
       <button id="next-btn">Next →</button>
       <button id="submit-btn" hidden>Check</button>
+      <button id="results-btn" hidden>See results</button>
     </div>
     <p id="message" class="message" role="status" aria-live="polite"></p>
 
-    <!-- Summary after the final round: total, each round's score, and the player's statistics. -->
-    <section id="result" class="card result" hidden>
+    <!-- Results screen after the final round: replaces the round pages (main.js, `view`). -->
+    <section id="result" class="card result" aria-labelledby="result-title" hidden>
       <p class="page-count">Final score</p>
       <h2 id="result-title"></h2>
       <p id="result-detail"></p>
@@ -55,11 +56,14 @@
       <h3 id="summary-stats-title" class="summary-heading"></h3>
       <div id="summary-stats"></div>
       <p class="legend">
-        <span class="dot exact"></span><span id="legend-exact"></span>
+        <span class="dot great"></span><span id="legend-great"></span>
         <span class="dot close"></span><span id="legend-close"></span>
         <span class="dot miss"></span><span id="legend-miss"></span>
       </p>
-      <button id="share-btn">Share result</button>
+      <div class="result-actions">
+        <button id="share-btn">Share result</button>
+        <button id="review-btn" class="secondary">Review rounds</button>
+      </div>
       <p class="muted" id="next-puzzle">Next puzzle in <span id="countdown"></span></p>
     </section>
   </main>

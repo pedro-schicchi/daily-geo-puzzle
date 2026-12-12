@@ -6,12 +6,25 @@
 
 import { orderOf, scoreBoard } from './game.js';
 import { isLocked, currentRound } from './rounds.js';
+import { flagElement } from './flags.js';
 
 export const $ = (id) => document.getElementById(id);
 
+/** Children minus empty slots (null, undefined, false), so `cond ? x : null` can be passed. */
+export const present = (children) => children.filter((c) => c != null && c !== false);
+
 export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
-  node.append(...children.filter((c) => c != null));
+  node.append(...present(children));
+  return node;
+}
+
+/**
+ * Replaces a node's children. Use this rather than replaceChildren() directly: the DOM turns
+ * a null child into the text "null" (which is how a stray "null" once showed under each hint).
+ */
+export function fill(node, ...children) {
+  node.replaceChildren(...present(children));
   return node;
 }
 
@@ -33,10 +46,11 @@ export function pageHeader(cat, page, pageCount, hint) {
     el('p', { className: 'muted' }, hint));
 }
 
-/** Country name with its capital underneath. */
+/** Flag, then the country name with its capital underneath. */
 export function countryLabel(country) {
-  return el('span', { className: 'country' }, country.name,
-    country.capital ? el('small', {}, country.capital) : null);
+  return el('span', { className: 'country-label' },
+    flagElement(country.iso2),
+    el('span', { className: 'country' }, country.name, country.capital ? el('small', {}, country.capital) : null));
 }
 
 /** "Round 1: 7 / 12 points", shown on a page once its round is checked. */
@@ -49,10 +63,11 @@ export function roundScore(row) {
  * Steps and Back / Check / Next for the round-by-round form.
  *   result: the scored board (only checked rounds are shown from it)
  *   current: index of the round to play next; later steps can't be opened yet
+ * A checked step is coloured by its round's band (row.band, from the mode's scoring).
  */
-export function renderPager({ categories, page, state, current, canCheck, progress, result, pageBand }) {
+export function renderPager({ categories, page, state, current, canCheck, progress, result }) {
   const done = state.status === 'done';
-  $('steps').replaceChildren(...categories.map((cat, i) => {
+  fill($('steps'), ...categories.map((cat, i) => {
     const locked = isLocked(state, cat.key);
     const step = el('button', { type: 'button', className: 'step', title: cat.label, disabled: !locked && i !== current },
       el('span', { className: 'step-number' }, String(i + 1)),
@@ -61,7 +76,7 @@ export function renderPager({ categories, page, state, current, canCheck, progre
     if (i === page) step.setAttribute('aria-current', 'step');
     if (locked) {
       const row = result.rows[cat.key];
-      step.classList.add(pageBand(row));
+      step.classList.add(row.band);
       step.append(el('span', { className: 'step-score' }, `${row.points}/${row.max}`));
     }
     return step;
@@ -84,20 +99,18 @@ export function renderSummary({ done, result, categories, stats, modeLabel, coun
   if (!done) return;
   $('result-title').textContent = `${result.total} / ${result.max} points`;
   $('result-detail').textContent = verdict(result.total / result.max);
-  $('round-list').replaceChildren(...categories.map((cat) => {
+  fill($('round-list'), ...categories.map((cat) => {
     const row = result.rows[cat.key];
-    return el('li', {}, el('span', {}, cat.label), el('strong', {}, `${row.points} / ${row.max}`));
+    return el('li', { className: row.band }, el('span', {}, cat.label), el('strong', {}, `${row.points} / ${row.max}`));
   }));
   $('summary-stats-title').textContent = `Your ${modeLabel} statistics`;
   $('summary-stats').innerHTML = statsHtml(stats) +
     (counted ? '' : '<p class="muted">This was an earlier puzzle, so it isn\'t counted here.</p>');
-  const [exact, close, miss] = legend;
-  $('legend-exact').textContent = exact;
+  const [great, close, miss] = legend;
+  $('legend-great').textContent = great;
   $('legend-close').textContent = close;
   $('legend-miss').textContent = miss;
 }
-
-const CELL_CLASS = ['exact', 'close', 'miss'];
 
 /**
  * Classic page: the day's countries in the player's order for one category.
@@ -117,7 +130,7 @@ export function renderClassic(state, countries, categories, page) {
 
     if (done) {
       const cell = result.rows[cat.key].cells[countryIndex];
-      item.classList.add(CELL_CLASS[Math.min(cell.distance, 2)]);
+      item.classList.add(cell.band);
       item.append(el('span', { className: 'reveal' },
         el('strong', {}, `+${cell.points}`),
         el('span', {}, `Really #${cell.rank}`),
@@ -132,7 +145,7 @@ export function renderClassic(state, countries, categories, page) {
     return item;
   });
 
-  $('page').replaceChildren(
+  fill($('page'),
     pageHeader(cat, page, categories.length, done ? 'Your order, with the real ranks' : `${cat.hint}. Drag to reorder.`),
     done ? roundScore(result.rows[cat.key]) : null,
     el('p', { className: 'list-end' }, '▲ Highest'),
@@ -144,12 +157,11 @@ export function renderClassic(state, countries, categories, page) {
     current: currentRound(state, categories),
     canCheck: true, // a list is always a full answer
     progress: `Round ${page + 1} of ${categories.length}`,
-    pageBand: (row) => (row.points === row.max ? 'exact' : row.points > 0 ? 'close' : 'miss'),
   });
   return result;
 }
 
-/** Legend for Classic's colours, used by the final summary. */
+/** Legend for Classic's colours (game.js cellBand: great, close, miss), used by the final summary. */
 export const CLASSIC_LEGEND = ['exact', 'one off', 'further'];
 
 function verdict(ratio) {

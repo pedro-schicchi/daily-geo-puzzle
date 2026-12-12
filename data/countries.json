@@ -6,6 +6,7 @@
  "countries": [
   {
    "iso3": "AFG",
+   "iso2": "AF",
    "name": "Afghanistan",
    "capital": "Kabul",
    "population": 43.84,
@@ -47,6 +48,7 @@
   },
   {
    "iso3": "DZA",
+   "iso2": "DZ",
    "name": "Algeria",
    "capital": "Algiers",
    "population": 47.44,
@@ -88,6 +90,7 @@
   },
   {
    "iso3": "AGO",
+   "iso2": "AO",
    "name": "Angola",
    "capital": "Luanda",
    "population": 39.04,
@@ -129,6 +132,7 @@
   },
   {
    "iso3": "ARG",
+   "iso2": "AR",
    "name": "Argentina",
    "capital": "Buenos Aires",
    "population": 45.85,
@@ -170,6 +174,7 @@
   },
   {
    "iso3": "ARM",
+   "iso2": "AM",
    "name": "Armenia",
    "capital": "Yerevan",
    "population": 3.087,
@@ -211,6 +216,7 @@
   },
   {
    "iso3": "AUS",
+   "iso2": "AU",
    "name": "Australia",
    "capital": "Canberra",
    "population": 27.61,
@@ -252,6 +258,7 @@
   },
   {
    "iso3": "AUT",
+   "iso2": "AT",
    "name": "Austria",
    "capital": "Vienna",
    "population": 9.208,
@@ -293,6 +300,7 @@
   },
   {
    "iso3": "AZE",
+   "iso2": "AZ",
    "name": "Azerbaijan",
    "capital": "Baku",
    "population": 10.25,
@@ -334,6 +342,7 @@
   },
   {
    "iso3": "BGD",
+   "iso2": "BD",
    "name": "Bangladesh",
    "capital": "Dhaka",
    "population": 175.7,
@@ -375,6 +384,7 @@
   },
   {
    "iso3": "BLR",
+   "iso2": "BY",
    "name": "Belarus",
    "capital": "Minsk",
    "population": 9.086,
@@ -416,6 +426,7 @@
   },
   {
    "iso3": "BEL",
+   "iso2": "BE",
    "name": "Belgium",
    "capital": "Brussels",
    "population": 11.94,
@@ -457,6 +468,7 @@
   },
   {
    "iso3": "BEN",
+   "iso2": "BJ",
    "name": "Benin",
    "capital": "Porto-Novo",
    "population": 14.81,
@@ -498,6 +510,7 @@
   },
   {
    "iso3": "BOL",
+   "iso2": "BO",
    "name": "Bolivia",
    "capital": "La Paz",
    "population": 12.58,
@@ -539,6 +552,7 @@
   },
   {
    "iso3": "BIH",
+   "iso2": "BA",
    "name": "Bosnia and Herzegovina",
    "capital": "Sarajevo",
    "population": 3.14,
@@ -580,6 +594,7 @@
   },
   {
    "iso3": "BRA",
+   "iso2": "BR",
    "name": "Brazil",
    "capital": "Brasilia",
    "population": 212.8,
@@ -621,6 +636,7 @@
   },
   {
    "iso3": "BGR",
+   "iso2": "BG",
    "name": "Bulgaria",
    "capital": "Sofia",
    "population": 6.433,
@@ -662,6 +678,7 @@
   },
   {
    "iso3": "BFA",
+   "iso2": "BF",
    "name": "Burkina Faso",
    "capital": "Ouagadougou",
    "population": 24.07,
@@ -703,6 +720,7 @@
   },
   {
    "iso3": "BDI",
+   "iso2": "BI",
    "name": "Burundi",
    "capital": "Bujumbura",
    "population": 14.39,
@@ -742,6 +760,7 @@
   },
   {
    "iso3": "KHM",
+   "iso2": "KH",
    "name": "Cambodia",
    "capital": "Phnom Penh",
    "population": 17.85,
@@ -783,6 +802,7 @@
   },
   {
    "iso3": "CMR",
+   "iso2": "CM",
    "name": "Cameroon",
    "capital": "Yaounde",
    "population": 29.88,
@@ -824,6 +844,7 @@
   },
   {
    "iso3": "CAN",
+   "iso2": "CA",
    "name": "Canada",
    "capital": "Ottawa",
    "population": 41.65,
@@ -865,6 +886,7 @@
   },
   {
    "iso3": "CAF",
+   "iso2": "CF",
    "name": "Central African Republic",
    "capital": "Bangui",
    "population": 5.513,
@@ -904,6 +926,7 @@
   },
   {
    "iso3": "TCD",
+   "iso2": "TD",
    "name": "Chad",
    "capital": "N'Djamena",
    "population": 21.0,
@@ -941,6 +964,7 @@
   },
   {
    "iso3": "CHL",
+   "iso2": "CL",
    "name": "Chile",
    "capital": "Santiago",
    "population": 19.86,
@@ -982,6 +1006,7 @@
   },
   {
    "iso3": "CHN",
+   "iso2": "CN",
    "name": "China",
    "capital": "Beijing",
    "population": 1407.0,
@@ -1023,6 +1048,7 @@
   },
   {
    "iso3": "COL",
+   "iso2": "CO",
    "name": "Colombia",
    "capital": "Bogota",
    "population": 53.43,
@@ -1064,6 +1090,7 @@
   },
   {
    "iso3": "COG",
+   "iso2": "CG",
    "name": "Congo",
    "capital": "Brazzaville",
    "population": 6.484,
@@ -1103,6 +1130,7 @@
   },
   {
    "iso3": "CRI",
+   "iso2": "CR",
    "name": "Costa Rica",
    "capital": "San Jose",
    "population": 5.153,
@@ -1144,6 +1172,7 @@
   },
   {
    "iso3": "HRV",
+   "iso2": "HR",
    "name": "Croatia",
    "capital": "Zagreb",
    "population": 3.876,
@@ -1185,6 +1214,7 @@
   },
   {
    "iso3": "CUB",
+   "iso2": "CU",
    "name": "Cuba",
    "capital": "Havana",
    "population": 10.94,
@@ -1224,6 +1254,7 @@
   },
   {
    "iso3": "CZE",
+   "iso2": "CZ",
    "name": "Czechia",
    "capital": "Prague",
    "population": 10.89,
@@ -1265,6 +1296,7 @@
   },
   {
    "iso3": "CIV",
+   "iso2": "CI",
    "name": "Côte d'Ivoire",
    "capital": "Yamoussoukro",
    "population": 32.71,
@@ -1304,6 +1336,7 @@
   },
   {
    "iso3": "COD",
+   "iso2": "CD",
    "name": "DR Congo",
    "capital": "Kinshasa",
    "population": 112.8,
@@ -1343,6 +1376,7 @@
   },
   {
    "iso3": "DNK",
+   "iso2": "DK",
    "name": "Denmark",
    "capital": "Copenhagen",
    "population": 6.009,
@@ -1384,6 +1418,7 @@
   },
   {
    "iso3": "DOM",
+   "iso2": "DO",
    "name": "Dominican Republic",
    "capital": "Santo Domingo",
    "population": 11.52,
@@ -1425,6 +1460,7 @@
   },
   {
    "iso3": "ECU",
+   "iso2": "EC",
    "name": "Ecuador",
    "capital": "Quito",
    "population": 18.29,
@@ -1466,6 +1502,7 @@
   },
   {
    "iso3": "EGY",
+   "iso2": "EG",
    "name": "Egypt",
    "capital": "Cairo",
    "population": 118.4,
@@ -1507,6 +1544,7 @@
   },
   {
    "iso3": "SLV",
+   "iso2": "SV",
    "name": "El Salvador",
    "capital": "San Salvador",
    "population": 6.366,
@@ -1548,6 +1586,7 @@
   },
   {
    "iso3": "ERI",
+   "iso2": "ER",
    "name": "Eritrea",
    "capital": "Asmara",
    "population": 3.607,
@@ -1585,6 +1624,7 @@
   },
   {
    "iso3": "ETH",
+   "iso2": "ET",
    "name": "Ethiopia",
    "capital": "Addis Ababa",
    "population": 135.5,
@@ -1626,6 +1666,7 @@
   },
   {
    "iso3": "FIN",
+   "iso2": "FI",
    "name": "Finland",
    "capital": "Helsinki",
    "population": 5.646,
@@ -1667,6 +1708,7 @@
   },
   {
    "iso3": "FRA",
+   "iso2": "FR",
    "name": "France",
    "capital": "Paris",
    "population": 68.72,
@@ -1708,6 +1750,7 @@
   },
   {
    "iso3": "GEO",
+   "iso2": "GE",
    "name": "Georgia",
    "capital": "Tbilisi",
    "population": 3.936,
@@ -1749,6 +1792,7 @@
   },
   {
    "iso3": "DEU",
+   "iso2": "DE",
    "name": "Germany",
    "capital": "Berlin",
    "population": 83.49,
@@ -1790,6 +1834,7 @@
   },
   {
    "iso3": "GHA",
+   "iso2": "GH",
    "name": "Ghana",
    "capital": "Accra",
    "population": 35.06,
@@ -1831,6 +1876,7 @@
   },
   {
    "iso3": "GRC",
+   "iso2": "GR",
    "name": "Greece",
    "capital": "Athens",
    "population": 10.41,
@@ -1872,6 +1918,7 @@
   },
   {
    "iso3": "GTM",
+   "iso2": "GT",
    "name": "Guatemala",
    "capital": "Guatemala City",
    "population": 18.69,
@@ -1913,6 +1960,7 @@
   },
   {
    "iso3": "GIN",
+   "iso2": "GN",
    "name": "Guinea",
    "capital": "Conakry",
    "population": 15.1,
@@ -1952,6 +2000,7 @@
   },
   {
    "iso3": "HTI",
+   "iso2": "HT",
    "name": "Haiti",
    "capital": "Port-au-Prince",
    "population": 11.91,
@@ -1993,6 +2042,7 @@
   },
   {
    "iso3": "HND",
+   "iso2": "HN",
    "name": "Honduras",
    "capital": "Tegucigalpa",
    "population": 11.01,
@@ -2034,6 +2084,7 @@
   },
   {
    "iso3": "HUN",
+   "iso2": "HU",
    "name": "Hungary",
    "capital": "Budapest",
    "population": 9.514,
@@ -2075,6 +2126,7 @@
   },
   {
    "iso3": "IND",
+   "iso2": "IN",
    "name": "India",
    "capital": "New Delhi",
    "population": 1464.0,
@@ -2116,6 +2168,7 @@
   },
   {
    "iso3": "IDN",
+   "iso2": "ID",
    "name": "Indonesia",
    "capital": "Jakarta",
    "population": 285.7,
@@ -2157,6 +2210,7 @@
   },
   {
    "iso3": "IRN",
+   "iso2": "IR",
    "name": "Iran",
    "capital": "Tehran",
    "population": 92.42,
@@ -2196,6 +2250,7 @@
   },
   {
    "iso3": "IRQ",
+   "iso2": "IQ",
    "name": "Iraq",
    "capital": "Baghdad",
    "population": 47.02,
@@ -2237,6 +2292,7 @@
   },
   {
    "iso3": "IRL",
+   "iso2": "IE",
    "name": "Ireland",
    "capital": "Dublin",
    "population": 5.484,
@@ -2278,6 +2334,7 @@
   },
   {
    "iso3": "ISR",
+   "iso2": "IL",
    "name": "Israel",
    "capital": null,
    "population": 10.12,
@@ -2319,6 +2376,7 @@
   },
   {
    "iso3": "ITA",
+   "iso2": "IT",
    "name": "Italy",
    "capital": "Rome",
    "population": 58.92,
@@ -2360,6 +2418,7 @@
   },
   {
    "iso3": "JPN",
+   "iso2": "JP",
    "name": "Japan",
    "capital": "Tokyo",
    "population": 123.4,
@@ -2401,6 +2460,7 @@
   },
   {
    "iso3": "JOR",
+   "iso2": "JO",
    "name": "Jordan",
    "capital": "Amman",
    "population": 11.52,
@@ -2440,6 +2500,7 @@
   },
   {
    "iso3": "KAZ",
+   "iso2": "KZ",
    "name": "Kazakhstan",
    "capital": "Astana",
    "population": 20.84,
@@ -2481,6 +2542,7 @@
   },
   {
    "iso3": "KEN",
+   "iso2": "KE",
    "name": "Kenya",
    "capital": "Nairobi",
    "population": 57.53,
@@ -2522,6 +2584,7 @@
   },
   {
    "iso3": "KWT",
+   "iso2": "KW",
    "name": "Kuwait",
    "capital": "Kuwait City",
    "population": 4.865,
@@ -2563,6 +2626,7 @@
   },
   {
    "iso3": "KGZ",
+   "iso2": "KG",
    "name": "Kyrgyzstan",
    "capital": "Bishkek",
    "population": 7.343,
@@ -2604,6 +2668,7 @@
   },
   {
    "iso3": "LAO",
+   "iso2": "LA",
    "name": "Laos",
    "capital": "Vientiane",
    "population": 7.873,
@@ -2643,6 +2708,7 @@
   },
   {
    "iso3": "LBN",
+   "iso2": "LB",
    "name": "Lebanon",
    "capital": "Beirut",
    "population": 5.849,
@@ -2684,6 +2750,7 @@
   },
   {
    "iso3": "LBR",
+   "iso2": "LR",
    "name": "Liberia",
    "capital": "Monrovia",
    "population": 5.731,
@@ -2723,6 +2790,7 @@
   },
   {
    "iso3": "LBY",
+   "iso2": "LY",
    "name": "Libya",
    "capital": "Tripoli",
    "population": 7.459,
@@ -2760,6 +2828,7 @@
   },
   {
    "iso3": "MDG",
+   "iso2": "MG",
    "name": "Madagascar",
    "capital": "Antananarivo",
    "population": 32.74,
@@ -2799,6 +2868,7 @@
   },
   {
    "iso3": "MWI",
+   "iso2": "MW",
    "name": "Malawi",
    "capital": "Lilongwe",
    "population": 22.22,
@@ -2840,6 +2910,7 @@
   },
   {
    "iso3": "MYS",
+   "iso2": "MY",
    "name": "Malaysia",
    "capital": "Kuala Lumpur",
    "population": 35.98,
@@ -2881,6 +2952,7 @@
   },
   {
    "iso3": "MLI",
+   "iso2": "ML",
    "name": "Mali",
    "capital": "Bamako",
    "population": 25.2,
@@ -2920,6 +2992,7 @@
   },
   {
    "iso3": "MRT",
+   "iso2": "MR",
    "name": "Mauritania",
    "capital": "Nouakchott",
    "population": 5.315,
@@ -2961,6 +3034,7 @@
   },
   {
    "iso3": "MEX",
+   "iso2": "MX",
    "name": "Mexico",
    "capital": "Mexico City",
    "population": 131.9,
@@ -3002,6 +3076,7 @@
   },
   {
    "iso3": "MNG",
+   "iso2": "MN",
    "name": "Mongolia",
    "capital": "Ulaanbaatar",
    "population": 3.569,
@@ -3043,6 +3118,7 @@
   },
   {
    "iso3": "MAR",
+   "iso2": "MA",
    "name": "Morocco",
    "capital": "Rabat",
    "population": 38.43,
@@ -3084,6 +3160,7 @@
   },
   {
    "iso3": "MOZ",
+   "iso2": "MZ",
    "name": "Mozambique",
    "capital": "Maputo",
    "population": 35.63,
@@ -3125,6 +3202,7 @@
   },
   {
    "iso3": "MMR",
+   "iso2": "MM",
    "name": "Myanmar",
    "capital": "Naypyidaw",
    "population": 54.85,
@@ -3164,6 +3242,7 @@
   },
   {
    "iso3": "NAM",
+   "iso2": "NA",
    "name": "Namibia",
    "capital": "Windhoek",
    "population": 3.093,
@@ -3205,6 +3284,7 @@
   },
   {
    "iso3": "NPL",
+   "iso2": "NP",
    "name": "Nepal",
    "capital": "Kathmandu",
    "population": 29.62,
@@ -3246,6 +3326,7 @@
   },
   {
    "iso3": "NLD",
+   "iso2": "NL",
    "name": "Netherlands",
    "capital": "Amsterdam",
    "population": 18.09,
@@ -3287,6 +3368,7 @@
   },
   {
    "iso3": "NZL",
+   "iso2": "NZ",
    "name": "New Zealand",
    "capital": "Wellington",
    "population": 5.325,
@@ -3328,6 +3410,7 @@
   },
   {
    "iso3": "NIC",
+   "iso2": "NI",
    "name": "Nicaragua",
    "capital": "Managua",
    "population": 7.008,
@@ -3369,6 +3452,7 @@
   },
   {
    "iso3": "NER",
+   "iso2": "NE",
    "name": "Niger",
    "capital": "Niamey",
    "population": 27.92,
@@ -3410,6 +3494,7 @@
   },
   {
    "iso3": "NGA",
+   "iso2": "NG",
    "name": "Nigeria",
    "capital": "Abuja",
    "population": 237.5,
@@ -3449,6 +3534,7 @@
   },
   {
    "iso3": "PRK",
+   "iso2": "KP",
    "name": "North Korea",
    "capital": "Pyongyang",
    "population": 26.57,
@@ -3476,6 +3562,7 @@
   },
   {
    "iso3": "NOR",
+   "iso2": "NO",
    "name": "Norway",
    "capital": "Oslo",
    "population": 5.611,
@@ -3517,6 +3604,7 @@
   },
   {
    "iso3": "OMN",
+   "iso2": "OM",
    "name": "Oman",
    "capital": "Muscat",
    "population": 5.495,
@@ -3558,6 +3646,7 @@
   },
   {
    "iso3": "PAK",
+   "iso2": "PK",
    "name": "Pakistan",
    "capital": "Islamabad",
    "population": 255.2,
@@ -3599,6 +3688,7 @@
   },
   {
    "iso3": "PSE",
+   "iso2": "PS",
    "name": "Palestine",
    "capital": null,
    "population": 5.414,
@@ -3636,6 +3726,7 @@
   },
   {
    "iso3": "PAN",
+   "iso2": "PA",
    "name": "Panama",
    "capital": "Panama City",
    "population": 4.571,
@@ -3677,6 +3768,7 @@
   },
   {
    "iso3": "PNG",
+   "iso2": "PG",
    "name": "Papua New Guinea",
    "capital": "Port Moresby",
    "population": 10.76,
@@ -3716,6 +3808,7 @@
   },
   {
    "iso3": "PRY",
+   "iso2": "PY",
    "name": "Paraguay",
    "capital": "Asuncion",
    "population": 7.013,
@@ -3757,6 +3850,7 @@
   },
   {
    "iso3": "PER",
+   "iso2": "PE",
    "name": "Peru",
    "capital": "Lima",
    "population": 34.58,
@@ -3798,6 +3892,7 @@
   },
   {
    "iso3": "PHL",
+   "iso2": "PH",
    "name": "Philippines",
    "capital": "Manila",
    "population": 116.8,
@@ -3839,6 +3934,7 @@
   },
   {
    "iso3": "POL",
+   "iso2": "PL",
    "name": "Poland",
    "capital": "Warsaw",
    "population": 36.44,
@@ -3880,6 +3976,7 @@
   },
   {
    "iso3": "PRT",
+   "iso2": "PT",
    "name": "Portugal",
    "capital": "Lisbon",
    "population": 10.8,
@@ -3921,6 +4018,7 @@
   },
   {
    "iso3": "ROU",
+   "iso2": "RO",
    "name": "Romania",
    "capital": "Bucharest",
    "population": 19.02,
@@ -3962,6 +4060,7 @@
   },
   {
    "iso3": "RUS",
+   "iso2": "RU",
    "name": "Russia",
    "capital": "Moscow",
    "population": 143.5,
@@ -4003,6 +4102,7 @@
   },
   {
    "iso3": "RWA",
+   "iso2": "RW",
    "name": "Rwanda",
    "capital": "Kigali",
    "population": 14.57,
@@ -4044,6 +4144,7 @@
   },
   {
    "iso3": "SAU",
+   "iso2": "SA",
    "name": "Saudi Arabia",
    "capital": "Riyadh",
    "population": 36.97,
@@ -4085,6 +4186,7 @@
   },
   {
    "iso3": "SEN",
+   "iso2": "SN",
    "name": "Senegal",
    "capital": "Dakar",
    "population": 18.93,
@@ -4126,6 +4228,7 @@
   },
   {
    "iso3": "SRB",
+   "iso2": "RS",
    "name": "Serbia",
    "capital": "Belgrade",
    "population": 6.549,
@@ -4167,6 +4270,7 @@
   },
   {
    "iso3": "SLE",
+   "iso2": "SL",
    "name": "Sierra Leone",
    "capital": "Freetown",
    "population": 8.82,
@@ -4208,6 +4312,7 @@
   },
   {
    "iso3": "SGP",
+   "iso2": "SG",
    "name": "Singapore",
    "capital": "Singapore",
    "population": 6.111,
@@ -4247,6 +4352,7 @@
   },
   {
    "iso3": "SVK",
+   "iso2": "SK",
    "name": "Slovakia",
    "capital": "Bratislava",
    "population": 5.414,
@@ -4288,6 +4394,7 @@
   },
   {
    "iso3": "SOM",
+   "iso2": "SO",
    "name": "Somalia",
    "capital": "Mogadishu",
    "population": 19.65,
@@ -4325,6 +4432,7 @@
   },
   {
    "iso3": "ZAF",
+   "iso2": "ZA",
    "name": "South Africa",
    "capital": "Pretoria",
    "population": 64.75,
@@ -4366,6 +4474,7 @@
   },
   {
    "iso3": "KOR",
+   "iso2": "KR",
    "name": "South Korea",
    "capital": "Seoul",
    "population": 51.68,
@@ -4407,6 +4516,7 @@
   },
   {
    "iso3": "SSD",
+   "iso2": "SS",
    "name": "South Sudan",
    "capital": "Juba",
    "population": 12.19,
@@ -4448,6 +4558,7 @@
   },
   {
    "iso3": "ESP",
+   "iso2": "ES",
    "name": "Spain",
    "capital": "Madrid",
    "population": 49.36,
@@ -4489,6 +4600,7 @@
   },
   {
    "iso3": "LKA",
+   "iso2": "LK",
    "name": "Sri Lanka",
    "capital": "Colombo",
    "population": 21.76,
@@ -4530,6 +4642,7 @@
   },
   {
    "iso3": "SDN",
+   "iso2": "SD",
    "name": "Sudan",
    "capital": "Khartoum",
    "population": 51.66,
@@ -4569,6 +4682,7 @@
   },
   {
    "iso3": "SWE",
+   "iso2": "SE",
    "name": "Sweden",
    "capital": "Stockholm",
    "population": 10.6,
@@ -4610,6 +4724,7 @@
   },
   {
    "iso3": "CHE",
+   "iso2": "CH",
    "name": "Switzerland",
    "capital": "Bern",
    "population": 9.092,
@@ -4651,6 +4766,7 @@
   },
   {
    "iso3": "SYR",
+   "iso2": "SY",
    "name": "Syria",
    "capital": "Damascus",
    "population": 25.62,
@@ -4692,6 +4808,7 @@
   },
   {
    "iso3": "TJK",
+   "iso2": "TJ",
    "name": "Tajikistan",
    "capital": "Dushanbe",
    "population": 10.79,
@@ -4733,6 +4850,7 @@
   },
   {
    "iso3": "TZA",
+   "iso2": "TZ",
    "name": "Tanzania",
    "capital": "Dodoma",
    "population": 70.55,
@@ -4774,6 +4892,7 @@
   },
   {
    "iso3": "THA",
+   "iso2": "TH",
    "name": "Thailand",
    "capital": "Bangkok",
    "population": 71.62,
@@ -4815,6 +4934,7 @@
   },
   {
    "iso3": "TGO",
+   "iso2": "TG",
    "name": "Togo",
    "capital": "Lome",
    "population": 8.592,
@@ -4854,6 +4974,7 @@
   },
   {
    "iso3": "TUN",
+   "iso2": "TN",
    "name": "Tunisia",
    "capital": "Tunis",
    "population": 12.35,
@@ -4895,6 +5016,7 @@
   },
   {
    "iso3": "TKM",
+   "iso2": "TM",
    "name": "Turkmenistan",
    "capital": "Ashgabat",
    "population": 7.619,
@@ -4932,6 +5054,7 @@
   },
   {
    "iso3": "TUR",
+   "iso2": "TR",
    "name": "Türkiye",
    "capital": "Ankara",
    "population": 85.88,
@@ -4973,6 +5096,7 @@
   },
   {
    "iso3": "UGA",
+   "iso2": "UG",
    "name": "Uganda",
    "capital": "Kampala",
    "population": 51.38,
@@ -5014,6 +5138,7 @@
   },
   {
    "iso3": "UKR",
+   "iso2": "UA",
    "name": "Ukraine",
    "capital": "Kiev",
    "population": 38.98,
@@ -5055,6 +5180,7 @@
   },
   {
    "iso3": "ARE",
+   "iso2": "AE",
    "name": "United Arab Emirates",
    "capital": "Abu Dhabi",
    "population": 11.51,
@@ -5094,6 +5220,7 @@
   },
   {
    "iso3": "GBR",
+   "iso2": "GB",
    "name": "United Kingdom",
    "capital": "London",
    "population": 69.49,
@@ -5135,6 +5262,7 @@
   },
   {
    "iso3": "USA",
+   "iso2": "US",
    "name": "United States",
    "capital": "Washington D.C.",
    "population": 341.8,
@@ -5176,6 +5304,7 @@
   },
   {
    "iso3": "URY",
+   "iso2": "UY",
    "name": "Uruguay",
    "capital": "Montevideo",
    "population": 3.385,
@@ -5217,6 +5346,7 @@
   },
   {
    "iso3": "UZB",
+   "iso2": "UZ",
    "name": "Uzbekistan",
    "capital": "Tashkent",
    "population": 37.05,
@@ -5258,6 +5388,7 @@
   },
   {
    "iso3": "VEN",
+   "iso2": "VE",
    "name": "Venezuela",
    "capital": "Caracas",
    "population": 28.52,
@@ -5299,6 +5430,7 @@
   },
   {
    "iso3": "VNM",
+   "iso2": "VN",
    "name": "Vietnam",
    "capital": "Hanoi",
    "population": 101.6,
@@ -5338,6 +5470,7 @@
   },
   {
    "iso3": "YEM",
+   "iso2": "YE",
    "name": "Yemen",
    "capital": "Sana'a",
    "population": 41.77,
@@ -5379,6 +5512,7 @@
   },
   {
    "iso3": "ZMB",
+   "iso2": "ZM",
    "name": "Zambia",
    "capital": "Lusaka",
    "population": 21.91,
@@ -5420,6 +5554,7 @@
   },
   {
    "iso3": "ZWE",
+   "iso2": "ZW",
    "name": "Zimbabwe",
    "capital": "Harare",
    "population": 16.95,

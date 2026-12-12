@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -12 176 172" role="img" aria-labelledby="t"><title id="t">Topo on a streak</title>
+  <g transform="rotate(-22 38 72)"><ellipse cx="38" cy="72" rx="19" ry="8" fill="#f7f2e8" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="34" cy="72" rx="11" ry="3.5" fill="#f0b7a6"/></g>
+  <g transform="rotate(22 122 72)"><ellipse cx="122" cy="72" rx="19" ry="8" fill="#f7f2e8" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="126" cy="72" rx="11" ry="3.5" fill="#f0b7a6"/></g>
+  <path d="M80 40 C104 40 114 58 112 80 C110 104 98 124 80 124 C62 124 50 104 48 80 C46 58 56 40 80 40 Z" fill="#f7f2e8" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M73 121 Q80 148 87 121" fill="#f7f2e8" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="80" cy="105" rx="21" ry="14" fill="#ecdfc8"/>
+  <ellipse cx="73.5" cy="101" rx="2.6" ry="1.8" fill="#1d2422"/><ellipse cx="86.5" cy="101" rx="2.6" ry="1.8" fill="#1d2422"/>
+  <path d="M51 47 C52 20 108 20 109 47 Z" fill="#d8b673" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M54 36 C70 32 90 32 106 36 L107 41 C90 37 70 37 53 41 Z" fill="#0f766e"/>
+  <ellipse cx="80" cy="47" rx="38" ry="7.5" fill="#c49b55" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M80 27 v-4" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M63 40 C58 22 49 11 37 6 C44 15 49 26 53 43 Z" fill="#b8996d" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M97 40 C102 22 111 11 123 6 C116 15 111 26 107 43 Z" fill="#b8996d" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M50 22 l6 2 M47 30 l7 1 M110 22 l-6 2 M113 30 l-7 1" stroke="#1d2422" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M50 68 H110 L108 72 Q106 86 92 86 Q82 86 81 74 H79 Q78 86 68 86 Q54 86 52 72 Z" fill="#1d2422" stroke="#1d2422" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M58 73 l6 -3 M88 73 l6 -3" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/><path d="M70 110 Q82 118 92 109" fill="none" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M80 27 V-4" stroke="#1d2422" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M81 -4 L100 2 L81 8 Z" fill="#f2b33d" stroke="#1d2422" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>

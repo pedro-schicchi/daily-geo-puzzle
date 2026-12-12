@@ -1,8 +1,8 @@
 // Hard mode page: one category per page, the day's countries down the page, each with a
 // slider and a box to type the guess into.
 
-import { $, el, renderPager, pageHeader, countryLabel, roundScore } from './ui.js';
-import { SLIDER_STEPS, toValue, isRoundComplete, scoreHard, band } from './hard.js';
+import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore } from './ui.js';
+import { SLIDER_STEPS, MAX_CELL_POINTS, BANDS, toValue, isRoundComplete, scoreHard } from './hard.js';
 import { isLocked, currentRound } from './rounds.js';
 
 const MIDDLE = SLIDER_STEPS / 2;
@@ -22,15 +22,16 @@ export function renderHard(state, countries, categories, page) {
 
     if (done) {
       const cell = result.rows[cat.key].cells[i];
-      // Marker where the real answer sits on the slider.
+      // Marker (a line with a dot on top) where the real answer sits on the slider.
       track.append(el('span', {
         className: 'answer-marker',
         title: 'Real value',
         style: `left: ${(cell.answerPosition / SLIDER_STEPS) * 100}%`,
       }));
-      return el('li', { className: `guess-row revealed ${band(cell.points)}` },
+      return el('li', { className: `guess-row revealed ${cell.band}` },
         countryLabel(country),
         el('div', { className: 'guess-input' },
+          el('p', { className: 'closeness' }, cell.label),
           el('div', { className: 'reveal-line' },
             el('span', {}, `You: ${cat.format(toValue(cat, position))}`),
             el('strong', {}, `Real: ${cat.format(country[cat.key])}`)),
@@ -38,9 +39,9 @@ export function renderHard(state, countries, categories, page) {
         el('strong', { className: 'row-points' }, `+${cell.points}`));
     }
 
-    // Typeable alternative to dragging: "67", "1.4B", "350k" (read by parseGuess in main.js).
+    // Typeable alternative to dragging: "67", "1.4B", "350k" (read by readGuess in main.js).
     const box = el('input', {
-      type: 'text', inputMode: 'decimal', autocomplete: 'off', className: 'slider-value', placeholder: 'type or drag',
+      type: 'text', inputMode: 'decimal', autocomplete: 'off', className: 'slider-value', placeholder: 'Drag or type',
     });
     box.dataset.key = cat.key;
     box.dataset.index = i;
@@ -52,8 +53,8 @@ export function renderHard(state, countries, categories, page) {
 
   // The typing example is the slider's middle value, so it's in this category's own style.
   const example = cat.format(toValue(cat, MIDDLE));
-  const hint = done ? 'The black line marks the real value' : `Range ${rangeNote(cat)}. Drag, or type a number like ${example}.`;
-  $('page').replaceChildren(
+  const hint = done ? 'The line marks the real value' : `Range ${rangeNote(cat)}. Drag, or type a number like ${example}.`;
+  fill($('page'),
     pageHeader(cat, page, categories.length, hint),
     done ? roundScore(result.rows[cat.key]) : null,
     el('ul', { className: 'guess-list' }, ...rows));
@@ -61,8 +62,12 @@ export function renderHard(state, countries, categories, page) {
   return result;
 }
 
-/** Legend for Hard's colours, used by the final summary. */
-export const HARD_LEGEND = ['8–10 pts', '4–7 pts', '0–3 pts'];
+/**
+ * Legend for Hard's colours, by points: "8–10 pts", "4–7 pts", "0–3 pts". Built from hard.js
+ * BANDS, so it holds for every category whatever its scoring. Used by the final summary.
+ */
+export const HARD_LEGEND = BANDS.map(({ minPoints }, i) =>
+  `${minPoints}–${i === 0 ? MAX_CELL_POINTS : BANDS[i - 1].minPoints - 1} pts`);
 
 /**
  * Updates one country's row (slider and typed box) after a drag or a typed guess, without
@@ -98,6 +103,5 @@ function renderHardFooter(state, categories, countries, page, result) {
     current: currentRound(state, categories),
     canCheck: isRoundComplete(state, key),
     progress: isLocked(state, key) ? `Round ${page + 1} of ${categories.length}` : `${set} / ${countries.length} set`,
-    pageBand: (row) => band(row.points / row.cells.length),
   });
 }

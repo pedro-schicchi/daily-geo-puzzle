@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Geo · Mockups</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="mockups.css">
+  <style>
+    .wrap { max-width: 1600px; margin: 0 auto; padding: var(--space-6) var(--space-4); display: grid; gap: var(--space-7); }
+    .screen h2 { font-size: var(--text-2xl); }
+    .screen header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
+    .frames { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: flex-start; }
+    .frame { margin: 0; }
+    .frame figcaption { font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: var(--space-1); }
+    .box { overflow: hidden; border-radius: var(--radius-lg); border: var(--border-thick) solid var(--color-line); box-shadow: var(--shadow-card); background: var(--color-paper); }
+    .box iframe { border: 0; transform-origin: 0 0; display: block; }
+    .m .box { width: calc(375px * 0.62); height: calc(812px * 0.62); }
+    .m iframe { width: 375px; height: 812px; transform: scale(0.62); }
+    .d .box { width: calc(1280px * 0.42); height: calc(900px * 0.42); }
+    .d iframe { width: 1280px; height: 900px; transform: scale(0.42); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <p class="eyebrow">Daily Geo · design mockups</p>
+      <h1 style="font-size:var(--text-4xl)">Screens</h1>
+      <p class="muted" style="max-width:70ch;margin-top:var(--space-2)">Each screen is one responsive page; the frames below load it at 375px (mobile) and 1280px (desktop), light and dark. Open a page on its own and add <code>?theme=dark</code> or <code>?theme=light</code> to force a theme. Spec: <code>docs/design-spec.md</code>. Tokens: <a href="tokens.css">tokens.css</a>.</p>
+    </header>
+    <div id="screens"></div>
+  </main>
+  <script>
+    // mockup-only: builds the frames
+    const SCREENS = [
+      ['home.html', 'Home', 'Full rules text, today\'s categories, both modes, streak.'],
+      ['how-to-play.html', 'How to play', 'Bottom sheet on mobile, dialog on desktop. Same full rules.'],
+      ['round-classic.html', 'Classic round', 'Dragging state on Nigeria. Sticky action bar on mobile; aside on desktop.'],
+      ['round-classic-reveal.html', 'Classic round: checked', 'Bands per row, real values, goat reacts to the round score.'],
+      ['round-hard.html', 'Hard round', 'Set, active and untouched sliders. The comparison-tip line is reserved under each slider.'],
+      ['round-hard-reveal.html', 'Hard round: checked', '"Within 8%!" words from hard.js, the gap tinted between guess and real value.'],
+      ['results.html', 'Results', 'Score as altitude, streak banner, share and review, rounds and stats.'],
+      ['goat.html', 'Topo the goat', 'Six expressions and when each one shows.'],
+    ];
+    const root = document.getElementById('screens');
+    for (const [file, title, note] of SCREENS) {
+      const frames = [['m', 'Mobile · light', 'light'], ['m', 'Mobile · dark', 'dark'], ['d', 'Desktop · light', 'light'], ['d', 'Desktop · dark', 'dark']]
+        .map(([cls, label, theme]) => `<figure class="frame ${cls}"><figcaption>${label}</figcaption><div class="box"><iframe loading="lazy" title="${title}, ${label}" src="${file}?theme=${theme}"></iframe></div></figure>`).join('');
+      root.insertAdjacentHTML('beforeend', `<section class="screen" style="margin-bottom:var(--space-7)"><header><h2>${title}</h2><a href="${file}">Open ${file}</a><p class="muted" style="flex-basis:100%">${note}</p></header><div class="frames">${frames}</div></section>`);
+    }
+  </script>
+</body>
+</html>

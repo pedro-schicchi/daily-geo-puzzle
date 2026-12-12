@@ -1,20 +1,21 @@
-import { band } from './hard.js';
+// Both modes give every cell a band ('great' | 'close' | 'miss': hard.js BANDS for Hard,
+// game.js cellBand for Classic), so the grid is one path: one square per cell's band.
+const SQUARE = { great: '🟩', close: '🟨', miss: '🟥' };
 
-const SQUARE = { exact: '🟩', close: '🟨', miss: '🟥' };
-const CLASSIC_BANDS = ['exact', 'close', 'miss']; // by distance from the true rank
-
-function build(title, result, categories, cellBand) {
-  const lines = categories.map(({ key }) => result.rows[key].cells.map((c) => SQUARE[cellBand(c)]).join(''));
-  return `${title}: ${result.total}/${result.max}\n${lines.join('\n')}\n${location.origin}${location.pathname}`;
+function build(title, result, categories, url) {
+  const lines = categories.map(({ key }) => result.rows[key].cells.map((c) => SQUARE[c.band]).join(''));
+  return `${title}: ${result.total}/${result.max}\n${lines.join('\n')}\n${url}`;
 }
+
+const pageUrl = () => `${location.origin}${location.pathname}`;
 
 /** One emoji row per category, one square per country. */
-export function shareClassic(number, result, categories) {
-  return build(`Daily Geo #${number}`, result, categories, (c) => CLASSIC_BANDS[Math.min(c.distance, 2)]);
+export function shareClassic(number, result, categories, url = pageUrl()) {
+  return build(`Daily Geo #${number}`, result, categories, url);
 }
 
-export function shareHard(number, result, categories) {
-  return build(`Daily Geo #${number} (Hard)`, result, categories, (c) => band(c.points));
+export function shareHard(number, result, categories, url = pageUrl()) {
+  return build(`Daily Geo #${number} (Hard)`, result, categories, url);
 }
 
 /** Uses the phone's share sheet when available, otherwise copies to the clipboard. */

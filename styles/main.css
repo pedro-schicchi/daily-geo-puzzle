@@ -5,7 +5,7 @@
   --card: #ffffff;
   --border: #e2e8f0;
   --accent: #0f766e;
-  --exact: #16a34a;
+  --great: #16a34a;
   --close: #d97706;
   --miss: #dc2626;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -136,7 +136,7 @@ main {
 .step[aria-current="step"] { border-color: var(--accent); color: var(--fg); font-weight: 600; }
 .step[aria-current="step"] .step-number { background: var(--accent); color: white; }
 .step:disabled { opacity: 0.45; } /* rounds not reached yet */
-.step.exact .step-score { color: var(--exact); }
+.step.great .step-score { color: var(--great); }
 .step.close .step-score { color: var(--close); }
 .step.miss .step-score { color: var(--miss); }
 
@@ -153,7 +153,11 @@ main {
   text-align: center;
 }
 .round-score strong { font-size: 1.25rem; color: var(--accent); }
+.country-label { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .country { display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
+.flag { flex: none; }
+.flag-emoji { font-size: 1.35rem; line-height: 1; }
+.flag-svg { width: 1.4rem; height: auto; border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12); }
 .country small { font-weight: 400; color: var(--muted); font-size: 0.75rem; }
 
 /* ---------- Classic: draggable list ---------- */
@@ -199,7 +203,7 @@ main {
 .grip { margin-left: auto; color: var(--muted); font-size: 1.2rem; line-height: 1; }
 .reveal { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-size: 0.8rem; text-align: right; }
 .reveal strong { font-size: 0.95rem; }
-.rank-item.exact { border-color: var(--exact); background: color-mix(in srgb, var(--exact) 12%, var(--card)); }
+.rank-item.great { border-color: var(--great); background: color-mix(in srgb, var(--great) 12%, var(--card)); }
 .rank-item.close { border-color: var(--close); background: color-mix(in srgb, var(--close) 12%, var(--card)); }
 .rank-item.miss  { border-color: var(--miss);  background: color-mix(in srgb, var(--miss) 10%, var(--card)); }
 
@@ -216,11 +220,16 @@ main {
 }
 .guess-row.filled { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
 .guess-row.revealed { grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto; }
-.guess-row.exact { border-color: var(--exact); background: color-mix(in srgb, var(--exact) 12%, var(--card)); }
+.guess-row.great { border-color: var(--great); background: color-mix(in srgb, var(--great) 12%, var(--card)); }
 .guess-row.close { border-color: var(--close); background: color-mix(in srgb, var(--close) 12%, var(--card)); }
 .guess-row.miss  { border-color: var(--miss);  background: color-mix(in srgb, var(--miss) 10%, var(--card)); }
 .guess-input { min-width: 0; }
 .row-points { font-size: 1rem; }
+.closeness { margin: 0 0 0.1rem; font-size: 0.9rem; font-weight: 700; }
+.guess-row.great .closeness { color: var(--great); }
+.guess-row.close .closeness { color: var(--close); }
+.guess-row.miss .closeness { color: var(--miss); }
+.guess-row.revealed .slider-track { margin-top: 0.9rem; } /* room for the marker's dot above the line */
 .reveal-line { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; flex-wrap: wrap; }
 
 .slider-value {
@@ -238,21 +247,72 @@ main {
   background: transparent;
   color: var(--accent);
 }
-.slider-value::placeholder { color: var(--muted); font-weight: 400; }
+.slider-value::placeholder { color: var(--muted); font-weight: 500; font-style: italic; opacity: 1; }
 .slider-value:hover { border-bottom-color: var(--muted); }
 .slider-value:focus { outline: 2px solid var(--accent); background: var(--card); }
 .slider-track { position: relative; display: flex; align-items: center; }
 .slider-track input { width: 100%; accent-color: var(--accent); margin: 0.5rem 0; }
-.slider-track input.unset { opacity: 0.45; }
+/* Untouched slider: clearly empty, so its middle position doesn't read as an answer.
+   No filled track, and a hollow thumb. Touching it still counts as a guess (main.js). */
+.slider-track input.unset {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.25rem;
+  background: transparent;
+  cursor: pointer;
+}
+.slider-track input.unset::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.slider-track input.unset::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.slider-track input.unset::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px; /* centre on the 4px track */
+  border: 2px dashed var(--muted);
+  border-radius: 50%;
+  background: var(--card);
+}
+.slider-track input.unset::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px dashed var(--muted);
+  border-radius: 50%;
+  background: var(--card);
+}
+.slider-track input.unset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The real value after a round is checked: a line with a dot on top. Uses the text colour,
+   so it's dark in light mode and light in dark mode (the hint just says "the line"). */
 .answer-marker {
   position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 3px;
-  margin-left: -1.5px;
+  top: -3px;
+  bottom: -3px;
+  width: 4px;
+  margin-left: -2px;
   border-radius: 2px;
   background: var(--fg);
+  box-shadow: 0 0 0 1px var(--card); /* keeps it apart from the slider thumb and track */
   pointer-events: none;
+}
+.answer-marker::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 0 0 1px var(--card);
 }
 
 /* ---------- Actions ---------- */
@@ -271,7 +331,8 @@ button {
 }
 button.secondary { background: transparent; color: var(--fg); border: 1px solid var(--border); }
 button:disabled { opacity: 0.4; cursor: default; }
-button[hidden] { display: none; }
+[hidden] { display: none !important; } /* beats display: flex / grid on hidden sections */
+.result-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .icon-btn { background: transparent; font-size: 1.25rem; padding: 0.25rem 0.5rem; }
 
 .message { min-height: 1.25rem; margin: 0; color: var(--muted); }
@@ -283,7 +344,7 @@ button[hidden] { display: none; }
 .summary-heading { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
 .legend { font-size: 0.8rem; color: var(--muted); }
 .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin: 0 0.25rem 0 0.6rem; vertical-align: -1px; }
-.dot.exact { background: var(--exact); }
+.dot.great { background: var(--great); }
 .dot.close { background: var(--close); }
 .dot.miss  { background: var(--miss); }
 .muted { color: var(--muted); font-size: 0.9rem; }

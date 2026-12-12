@@ -7,14 +7,23 @@
   <title>Daily Geo Puzzle</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;600;700&display=swap" />
   <link rel="stylesheet" href="/styles/main.css" />
 </head>
 <body>
   <header class="topbar">
-    <h1>Daily Geo</h1>
-    <span id="puzzle-label" class="muted"></span>
-    <input id="date-picker" class="date-picker" type="date" aria-label="Puzzle date" />
-    <button id="stats-btn" class="icon-btn" aria-label="Statistics">📊</button>
+    <button id="home-btn" class="icon-btn" aria-label="Home" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path class="brand-rock" d="M2 28 L13 9 L18 17 L21 13 L30 28 Z"/><path class="brand-flag" d="M13 10 V2 L20 4.5 L13 7"/></svg>
+      <span class="brand-name brand-title">Daily Geo</span>
+      <span id="puzzle-label" class="brand-name"></span>
+    </span>
+    <span class="spacer"></span>
+    <span id="streak-chip" class="chip chip-streak" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14 L6 5 L9 10 L11 7 L15 14 Z" fill="currentColor"/></svg><span id="streak-count"></span></span>
+    <button id="help-btn" class="icon-btn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
+    <button id="stats-btn" class="icon-btn" aria-label="Statistics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
   </header>
 
   <p id="archive-banner" class="archive-banner" hidden>
@@ -23,51 +32,133 @@
   </p>
 
   <main id="app">
-    <nav class="mode-tabs" role="tablist" aria-label="Game mode">
-      <button role="tab" data-mode-tab="classic" aria-selected="true">Classic</button>
-      <button role="tab" data-mode-tab="hard" aria-selected="false">Hard</button>
-    </nav>
+    <!-- Home: in front of the game. Play opens a mode's round just as a fresh visit used to (main.js). -->
+    <div id="home" class="home" hidden>
+      <section class="hero topo" aria-labelledby="hero-title">
+        <span id="hero-goat"></span>
+        <div>
+          <p class="eyebrow" id="home-number"></p>
+          <h1 id="hero-title" tabindex="-1">How well do you know the world?</h1>
+          <p class="date-line">
+            <span id="date-text"></span>
+            <span class="other-days">
+              <button id="other-days-btn" type="button" class="link-btn">Other days</button>
+              <input id="date-picker" class="date-picker visually-hidden" type="date" aria-label="Puzzle date" tabindex="-1" />
+            </span>
+          </p>
+        </div>
+      </section>
 
-    <section class="intro">
-      <h2 id="intro-title"></h2>
-      <p id="intro-text" class="muted"></p>
-    </section>
+      <div class="home-left">
+        <section class="card" aria-labelledby="today-title">
+          <p class="eyebrow" id="today-title">Today's categories</p>
+          <div id="today-cats" class="today-cats"></div>
+        </section>
+        <section id="mode-cards" class="modes" aria-label="Game modes"></section>
+        <p id="home-next" class="home-next muted">Next puzzle in <span id="home-countdown" class="num"></span></p>
+      </div>
 
-    <nav id="steps" class="steps" aria-label="Today's categories"></nav>
+      <section class="card rules-card rules" aria-labelledby="rules-title">
+        <h2 id="rules-title">How to play</h2>
+        <div id="home-rules"></div>
+      </section>
+    </div>
 
-    <!-- One category per page: the current mode draws it (ui.js / ui-hard.js). -->
-    <section id="page" class="card page"></section>
+    <!-- The round pages. From 960px an aside sits beside them (ui-aside.js). -->
+    <div id="play" class="layout-round">
+      <div class="round-main">
+        <nav class="mode-tabs" role="tablist" aria-label="Game mode">
+          <button role="tab" data-mode-tab="classic" aria-selected="true">Classic</button>
+          <button role="tab" data-mode-tab="hard" aria-selected="false">Hard</button>
+        </nav>
 
-    <div class="actions">
-      <button id="back-btn" class="secondary">← Back</button>
-      <span id="progress" class="muted"></span>
-      <button id="next-btn">Next →</button>
-      <button id="submit-btn" hidden>Check</button>
+        <nav id="steps" class="steps" aria-label="Today's categories"></nav>
+
+        <!-- The round card: on phones the page is the card and the actions stick to the bottom;
+             on desktop the actions sit inside the card. -->
+        <div class="round">
+          <!-- One category per page: the current mode draws it (ui.js / ui-hard.js). -->
+          <section id="page" class="card page"></section>
+
+          <div class="actions">
+            <button id="back-btn" class="btn btn-secondary">←<span class="wide-only"> Back</span></button>
+            <span id="progress" class="progress"></span>
+            <button id="next-btn" class="btn btn-lg">Next →</button>
+            <button id="submit-btn" class="btn btn-lg" hidden>Check</button>
+            <button id="results-btn" class="btn btn-lg" hidden>See results</button>
+          </div>
+        </div>
+      </div>
+      <aside id="aside" class="aside" aria-label="Today"></aside>
     </div>
     <p id="message" class="message" role="status" aria-live="polite"></p>
 
-    <!-- Summary after the final round: total, each round's score, and the player's statistics. -->
-    <section id="result" class="card result" hidden>
-      <p class="page-count">Final score</p>
-      <h2 id="result-title"></h2>
-      <p id="result-detail"></p>
-      <ol id="round-list" class="round-list"></ol>
-      <h3 id="summary-stats-title" class="summary-heading"></h3>
-      <div id="summary-stats"></div>
-      <p class="legend">
-        <span class="dot exact"></span><span id="legend-exact"></span>
-        <span class="dot close"></span><span id="legend-close"></span>
-        <span class="dot miss"></span><span id="legend-miss"></span>
-      </p>
-      <button id="share-btn">Share result</button>
-      <p class="muted" id="next-puzzle">Next puzzle in <span id="countdown"></span></p>
+    <!-- Results screen after the final round: replaces the round pages (main.js, `view`). -->
+    <section id="result" class="results" aria-labelledby="result-title" hidden>
+      <div class="col">
+        <section class="hero-card topo">
+          <p id="result-eyebrow" class="eyebrow"></p>
+          <h1 id="result-title" tabindex="-1"></h1>
+          <p class="score-big"><span id="result-score"></span><small id="result-max"></small><span class="visually-hidden"> points</span></p>
+          <p id="result-detail" class="result-detail"></p>
+          <div id="mountain"></div>
+        </section>
+
+        <section id="streak-banner" class="streak-banner" aria-label="Streak" hidden>
+          <span id="streak-goat"></span>
+          <div><b id="streak-days"></b><p id="streak-note"></p></div>
+        </section>
+
+        <div class="result-actions">
+          <button id="share-btn" class="btn btn-lg">Share result</button>
+          <button id="review-btn" class="btn btn-secondary btn-lg">Review rounds</button>
+        </div>
+        <p class="result-next muted">
+          <span id="next-puzzle">Next puzzle in <span id="countdown" class="num"></span></span><span id="other-mode-wrap" hidden><button id="other-mode-btn" type="button" class="link-btn"></button></span>
+        </p>
+      </div>
+
+      <div class="col">
+        <section class="card" aria-labelledby="rounds-title">
+          <h2 id="rounds-title" class="section">Rounds</h2>
+          <ol id="round-list" class="round-rows"></ol>
+          <p class="legend">
+            <span><i class="great"></i><span id="legend-great"></span></span>
+            <span><i class="close"></i><span id="legend-close"></span></span>
+            <span><i class="miss"></i><span id="legend-miss"></span></span>
+          </p>
+        </section>
+
+        <section class="card" aria-labelledby="summary-stats-title">
+          <h2 id="summary-stats-title" class="section"></h2>
+          <div id="summary-stats"></div>
+        </section>
+
+        <section class="card" aria-labelledby="share-preview-title">
+          <h2 id="share-preview-title" class="section">Share preview</h2>
+          <div id="share-preview" class="share-card"></div>
+        </section>
+      </div>
     </section>
   </main>
+  <footer class="credits">Data: World Bank, World Development Indicators (CC BY 4.0)</footer>
+
+  <!-- How to play: a bottom sheet on phones, a centred dialog from 720px. Same text as home. -->
+  <dialog id="rules-dialog" class="sheet rules" aria-labelledby="sheet-title">
+    <div class="sheet-grabber" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <span id="sheet-goat"></span>
+      <h2 id="sheet-title">How to play</h2>
+      <form method="dialog"><button class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+    </div>
+    <div id="sheet-rules"></div>
+    <form method="dialog"><button class="btn btn-lg btn-block sheet-done">Got it, let's play</button></form>
+  </dialog>
 
   <dialog id="stats-dialog">
     <h2 id="stats-title">Statistics</h2>
     <div id="stats-body"></div>
-    <form method="dialog"><button>Close</button></form>
+    <form method="dialog"><button class="btn">Close</button></form>
   </dialog>
 
   <script type="module" src="/src/main.js"></script>

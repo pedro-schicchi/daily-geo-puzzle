@@ -1,4 +1,29 @@
 // Every category the game can ask about. Each day draws 3 of them (src/daily.js).
+//
+// ---------- Tuning how Hard mode scores a category ----------
+// A category may add
+//     scoring: { measure, tiers }
+//   measure: how far off a guess is.
+//            'relative' (the default): percent of the real value. For values that span
+//                       orders of magnitude, like population or GDP.
+//            'points':  percentage points, for 0–100% shares and per-100 rates.
+//            'years':   years, for life expectancy.
+//   tiers:   optional. [[maxError, points], ...], closest first. A guess scores the points of
+//            the first row it is within; further off than the last row scores 0. Errors are
+//            in the measure's unit: a fraction for 'relative' (0.1 = 10%), else points or years.
+//            Rows go from 10 points down, errors growing and points falling each row (a test
+//            checks every category). Leave it out to use the measure's default table,
+//            DEFAULT_TIERS in src/hard.js.
+// The colours and words come from the points (BANDS in hard.js: 8–10 green, 4–7 yellow,
+// 0–3 red), so a retuned category needs nothing else changed.
+//
+// Example: gentler tiers for Internet users, if players find 4 points off too strict for green:
+//     scoring: {
+//       measure: 'points',
+//       tiers: [[2, 10], [4, 9], [6, 8], [10, 6], [15, 4], [20, 2], [30, 1]],
+//     },
+// (Not applied: every category uses its measure's default table today.)
+
 // `key` matches a field in data/countries.json (built by scripts/build_game_data.py).
 // Classic: higher value = higher in the order (top of the list is "rank 1").
 //
@@ -9,6 +34,7 @@
 //            (log sliders only) sit below min at exactly the start, like a 0% (a test checks).
 //   scale:   'log' when values span orders of magnitude ($2 B to $31 T), so small and
 //            large countries both get a usable stretch of slider; 'linear' otherwise.
+// `scoring`: how Hard mode scores a guess (see "Tuning" above). Default: relative, default tiers.
 // `base`:    what one unit of the data is worth. Hard mode reads a bare typed number in the
 //            data's unit ("67" people = 67 M) and k / M / B / T suffixes as absolute amounts
 //            ("1.4B" people = 1,400 M).
@@ -36,7 +62,8 @@ export const CATEGORIES = [
     label: 'Births per woman',
     group: 'People',
     hint: 'Most births per woman at the top',
-    format: (v) => v.toFixed(1),
+    // Two decimals: values bunch between 1 and 3, and Hard's "Within 9%" needs 1.55 vs 1.68, not 1.5 vs 1.7.
+    format: (v) => v.toFixed(2),
     slider: { min: 0, max: 7, scale: 'linear' },
     base: 1,
   },
@@ -91,6 +118,7 @@ export const CATEGORIES = [
     hint: 'Highest share of jobs at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
+    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
     base: 1,
   },
   {
@@ -121,6 +149,7 @@ export const CATEGORIES = [
     hint: 'Longest lives at the top',
     format: (years) => `${years.toFixed(1)} yrs`,
     slider: { min: 50, max: 90, scale: 'linear' },
+    scoring: { measure: 'years' }, // everyone lives 55–85 years, so percent off would be too easy
     base: 1,
   },
   {
@@ -141,6 +170,7 @@ export const CATEGORIES = [
     hint: 'Highest share of people online at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
+    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
     base: 1,
   },
   {
@@ -151,6 +181,7 @@ export const CATEGORIES = [
     format: (v) => `${Math.round(v)} per 100`,
     // Often above 100: many people have several SIMs.
     slider: { min: 0, max: 250, scale: 'linear' },
+    scoring: { measure: 'points' }, // a per-100 rate, scored like a percentage: 110 vs 125 is 15 points off
     base: 1,
   },
   {
@@ -160,6 +191,7 @@ export const CATEGORIES = [
     hint: 'Highest share of seats at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
+    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
     base: 1,
   },
   {
@@ -180,6 +212,7 @@ export const CATEGORIES = [
     hint: 'Most forested at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
+    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
     base: 1,
   },
   {
@@ -189,6 +222,7 @@ export const CATEGORIES = [
     hint: 'Highest share of land at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
+    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
     base: 1,
   },
 ];

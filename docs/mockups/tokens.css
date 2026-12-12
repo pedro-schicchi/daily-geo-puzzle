@@ -1,0 +1,185 @@
+/* Daily Geo design tokens: paste this block at the top of styles/main.css.
+   Source of truth: this file. docs/mockups/sync_spec.py copies it into docs/design-spec.md section 2.
+   Fonts (put in <head> before the stylesheet):
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;600;700&display=swap"> */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colour: light (default). Text pairs are WCAG AA checked, see the spec's contrast table. */
+  --color-paper: #f5efe3;          /* page background, atlas paper */
+  --color-paper-deep: #e9dfca;     /* contour lines, page texture */
+  --color-surface: #fffcf5;        /* cards, sheets, inputs */
+  --color-surface-sunken: #efe7d6; /* slider track, wells, untouched inputs */
+  --color-ink: #1d2422;            /* body text, the real-value marker */
+  --color-ink-muted: #59605b;      /* secondary text, hints */
+  --color-line: #ddd2bc;           /* dividers, card borders (decorative) */
+  --color-line-strong: #857a66;    /* control outlines, unset thumb: 3:1 on paper and surface */
+  --color-accent: #0f766e;         /* primary buttons, links, set slider fill */
+  --color-accent-deep: #0a4f49;    /* button bottom edge, hover, pressed */
+  --color-accent-soft: #e0f2ee;    /* selected tab, current step */
+  --color-on-accent: #ffffff;      /* text on --color-accent */
+  --color-summit: #f2b33d;         /* goat flags, streak, celebration (fills only, never text) */
+  --color-summit-ink: #7a4d00;     /* text that sits next to summit fills */
+  --color-on-summit: #2b1b00;      /* text on summit fills (both themes) */
+  --color-great: #126b34;          /* great band: text, icons */
+  --color-great-soft: #d9eed6;     /* great band: fills behind --color-ink text */
+  --color-close: #9a5300;          /* close band */
+  --color-close-soft: #f7e3c2;
+  --color-miss: #b42318;           /* miss band */
+  --color-miss-soft: #f6d9d3;
+  --color-marker: #1d2422;         /* real-value line on the slider */
+  --color-focus: #0f766e;          /* focus ring */
+  --color-scrim: rgb(29 36 34 / 0.55);
+
+  /* Type */
+  --font-display: "Bricolage Grotesque", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Figtree", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-figure: "Figtree", "Segoe UI", system-ui, sans-serif; /* always with tabular-nums */
+  --text-xs: 0.75rem;    /* 12px: legal, axis ticks */
+  --text-sm: 0.875rem;   /* 14px: hints, captions, capitals */
+  --text-md: 1rem;       /* 16px: body, buttons, country names */
+  --text-lg: 1.125rem;   /* 18px: typed guesses, sheet body */
+  --text-xl: 1.375rem;   /* 22px: card titles */
+  --text-2xl: 1.75rem;   /* 28px: screen titles, round score */
+  --text-3xl: 2.25rem;   /* 36px: home hero (mobile) */
+  --text-4xl: 3rem;      /* 48px: home hero (desktop) */
+  --text-score: 4.5rem;  /* 72px: final score */
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-body: 1.5;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-display: 800;
+  --tracking-caps: 0.08em;   /* eyebrow labels, uppercase */
+  --tracking-display: -0.02em;
+
+  /* Space (4px grid) */
+  --space-1: 0.25rem;  /* 4 */
+  --space-2: 0.5rem;   /* 8 */
+  --space-3: 0.75rem;  /* 12 */
+  --space-4: 1rem;     /* 16 */
+  --space-5: 1.5rem;   /* 24 */
+  --space-6: 2rem;     /* 32 */
+  --space-7: 3rem;     /* 48 */
+  --space-8: 4rem;     /* 64 */
+
+  /* Shape */
+  --radius-sm: 6px;     /* chips, flags */
+  --radius-md: 10px;    /* inputs, rows */
+  --radius-lg: 16px;    /* cards */
+  --radius-xl: 24px;    /* sheets, hero */
+  --radius-pill: 999px; /* buttons, pills, steps */
+  --border-thin: 1px;
+  --border-thick: 2px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 0 rgb(29 36 34 / 0.05), 0 6px 16px -6px rgb(29 36 34 / 0.18);
+  --shadow-raised: 0 16px 32px -8px rgb(29 36 34 / 0.32);   /* row being dragged */
+  --shadow-sheet: 0 -8px 40px rgb(29 36 34 / 0.28);
+  --shadow-button: 0 4px 0 var(--color-accent-deep);         /* chunky game button */
+  --shadow-button-pressed: 0 1px 0 var(--color-accent-deep);
+  --shadow-button-secondary: 0 3px 0 var(--color-line-strong);
+  --ring-focus: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--color-focus);
+
+  /* Motion */
+  --duration-instant: 80ms;    /* press feedback */
+  --duration-fast: 140ms;      /* hover, toggles */
+  --duration-base: 220ms;      /* page and sheet moves */
+  --duration-slow: 360ms;      /* step change, sheet open */
+  --duration-reveal: 640ms;    /* marker slides to the real value */
+  --duration-celebrate: 1200ms;/* goat pop + confetti */
+  --stagger: 90ms;             /* delay between rows in a reveal */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Layout */
+  --tap: 44px;               /* minimum tap target, both axes */
+  --topbar-height: 56px;
+  --content-max: 640px;      /* single column (mobile, home, sheet) */
+  --page-max: 1120px;        /* desktop: round column + aside */
+  --aside-width: 340px;
+  --flag-width: 28px;        /* 4:3 flags */
+  --flag-height: 21px;
+  --goat-sm: 48px;
+  --goat-md: 96px;
+  --goat-lg: 160px;
+  --z-sticky: 10;
+  --z-sheet: 50;
+  --z-toast: 60;
+}
+
+/* Dark: follows the system unless the page sets data-theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-paper: #0f1715;
+    --color-paper-deep: #1a2522;
+    --color-surface: #17221f;
+    --color-surface-sunken: #0b1210;
+    --color-ink: #edf3ef;
+    --color-ink-muted: #a2b2ab;
+    --color-line: #2a3833;
+    --color-line-strong: #71847b;
+    --color-accent: #3fc7b5;
+    --color-accent-deep: #1d7f73;
+    --color-accent-soft: #143a35;
+    --color-on-accent: #04211d;
+    --color-summit: #f5c065;
+    --color-summit-ink: #f5c065;
+    --color-great: #63d58e;
+    --color-great-soft: #153523;
+    --color-close: #f2b44c;
+    --color-close-soft: #3b2b10;
+    --color-miss: #ff8b7b;
+    --color-miss-soft: #3e1b16;
+    --color-marker: #edf3ef;
+    --color-focus: #3fc7b5;
+    --color-scrim: rgb(0 0 0 / 0.62);
+    --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3), 0 8px 20px -8px rgb(0 0 0 / 0.6);
+    --shadow-raised: 0 18px 36px -8px rgb(0 0 0 / 0.7);
+    --shadow-sheet: 0 -8px 40px rgb(0 0 0 / 0.6);
+  }
+}
+:root[data-theme="dark"] {
+  --color-paper: #0f1715;
+  --color-paper-deep: #1a2522;
+  --color-surface: #17221f;
+  --color-surface-sunken: #0b1210;
+  --color-ink: #edf3ef;
+  --color-ink-muted: #a2b2ab;
+  --color-line: #2a3833;
+  --color-line-strong: #71847b;
+  --color-accent: #3fc7b5;
+  --color-accent-deep: #1d7f73;
+  --color-accent-soft: #143a35;
+  --color-on-accent: #04211d;
+  --color-summit: #f5c065;
+  --color-summit-ink: #f5c065;
+  --color-great: #63d58e;
+  --color-great-soft: #153523;
+  --color-close: #f2b44c;
+  --color-close-soft: #3b2b10;
+  --color-miss: #ff8b7b;
+  --color-miss-soft: #3e1b16;
+  --color-marker: #edf3ef;
+  --color-focus: #3fc7b5;
+  --color-scrim: rgb(0 0 0 / 0.62);
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3), 0 8px 20px -8px rgb(0 0 0 / 0.6);
+  --shadow-raised: 0 18px 36px -8px rgb(0 0 0 / 0.7);
+  --shadow-sheet: 0 -8px 40px rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-base: 1ms;
+    --duration-slow: 1ms;
+    --duration-reveal: 1ms;
+    --duration-celebrate: 1ms;
+    --stagger: 0ms;
+  }
+}

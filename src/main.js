@@ -5,12 +5,23 @@ import { CATEGORIES } from './categories.js';
 import {
   getPlayDate, dateKey, parseDateKey, resolvePlayDate, puzzleNumber, pickPuzzle, msUntilTomorrow, LAUNCH_DATE,
 } from './daily.js';
-import { newGame, moveCountry, checkRound, isValidState } from './game.js';
-import { newHardGame, setGuess, checkHardRound, isValidHardState, parseGuess, toPosition } from './hard.js';
+import { newGame, moveCountry, checkRound, isValidState, maxScore, POINTS_BY_DISTANCE } from './game.js';
+import {
+  newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition, MAX_CELL_POINTS,
+} from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
-import { renderChrome, renderClassic, renderSummary, showMessage, renderStats, startCountdown, CLASSIC_LEGEND } from './ui.js';
-import { renderHard, updateHardCell, HARD_LEGEND } from './ui-hard.js';
+import {
+  renderChrome, renderClassic, showMessage, renderStats, startCountdown, CLASSIC_LEGEND,
+  longDate, liveStreak, renderStreakChip, openDatePicker, classicSpotOn,
+} from './ui.js';
+import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn } from './ui-hard.js';
+import { playReveal, stopReveal } from './reveal.js';
+import { roundAnnouncement, goatImage } from './goat.js';
+import { renderHome, startHomeCountdown, modeCardStatus } from './ui-home.js';
+import { rulesHtml } from './rules.js';
+import { renderSummary } from './ui-results.js';
+import { renderAside } from './ui-aside.js';
 import { makeSortable } from './sortable.js';
 import { shareClassic, shareHard, share } from './share.js';
 
@@ -24,6 +35,7 @@ const key = dateKey(date);
 const number = puzzleNumber(date);
 const todayKey = dateKey(new Date());
 const isToday = key === todayKey;
+const todayNumber = puzzleNumber(new Date());
 
 // If the URL asked for a date that isn't allowed (future, before launch, or nonsense),
 // rewrite the address bar to what's actually being played.
@@ -42,25 +54,29 @@ const MODES = {
   classic: {
     label: 'Classic',
     title: 'Put them in order',
-    intro: `${CATEGORIES_PER_DAY} rounds. Drag the countries into order, highest at the top, then check. Right spot = 3 pts, one off = 1 pt.`,
+    max: maxScore(CATEGORIES_PER_DAY, PER_DAY),
+    asideNote: `Right spot ${POINTS_BY_DISTANCE[0]} pts · one off ${POINTS_BY_DISTANCE[1]} pt · up to ${maxScore(CATEGORIES_PER_DAY, PER_DAY)} today`,
     countries: puzzle.classic,
     fresh: () => newGame(categories, PER_DAY),
     isValid: (s) => isValidState(s, categories, PER_DAY),
     render: (s, c, page) => renderClassic(s, c, categories, page),
     check: (s, key, c) => checkRound(s, key, c, categories),
     legend: CLASSIC_LEGEND,
+    spotOn: (r, cat) => classicSpotOn(r, cat, puzzle.classic),
     shareText: (r) => shareClassic(number, r, categories),
   },
   hard: {
     label: 'Hard',
     title: 'Guess the real numbers',
-    intro: `${CATEGORIES_PER_DAY} rounds. Drag each country's slider or type your guess, then check. The closer, the more points: up to 10 each.`,
+    max: CATEGORIES_PER_DAY * PER_DAY * MAX_CELL_POINTS,
+    asideNote: `Up to ${MAX_CELL_POINTS} per country, ${CATEGORIES_PER_DAY * PER_DAY * MAX_CELL_POINTS} today`,
     countries: puzzle.hard,
     fresh: () => newHardGame(categories, PER_DAY),
     isValid: (s) => isValidHardState(s, categories, PER_DAY),
     render: (s, c, page) => renderHard(s, c, categories, page),
     check: (s, key, c) => checkHardRound(s, key, c, categories),
     legend: HARD_LEGEND,
+    spotOn: (r, cat) => hardSpotOn(r, cat, puzzle.hard),
     shareText: (r) => shareHard(number, r, categories),
   },
 };
@@ -69,28 +85,82 @@ let mode;
 let state;
 let result;
 let page = 0; // which round's page is showing; not saved (a visit resumes at the next unchecked round)
+// 'home' (in front of the game), 'rounds' (the round pages) or 'results' (the results
+// screen, once the game is done).
+let view = 'rounds';
 const current = () => MODES[mode];
 
 function draw() {
+  stopReveal();
   result = current().render(state, current().countries, page);
   const done = state.status === 'done';
+  const showHome = view === 'home';
+  const showResults = !showHome && done && view === 'results';
+  document.body.dataset.view = showHome ? 'home' : showResults ? 'results' : 'rounds';
+  document.getElementById('home').hidden = !showHome;
+  document.getElementById('home-btn').hidden = showHome;
+  // The results screen replaces the round pages; "Review rounds" brings them back.
+  document.getElementById('play').hidden = showHome || showResults;
+  document.getElementById('results-btn').hidden = !done || showResults;
+  if (showHome) renderHome({ number, categories, modes: homeModes() });
+  else if (!showResults) {
+    renderAside({
+      modeKey: mode, modeLabel: current().label, legend: current().legend, scoringNote: current().asideNote,
+      categories, page, state, result, countries: current().countries,
+    });
+  }
   renderSummary({
-    done, result, categories,
+    done: showResults, result, categories,
     stats: done ? loadStats(mode) : null,
     modeLabel: current().label,
     counted: isToday,
     legend: current().legend,
+    number,
+    shareTitle: showResults ? current().shareText(result).split('\n')[0] : '',
+    otherMode: showResults ? unfinishedOtherMode() : null,
+  });
+  renderStreakChip(liveStreak(loadStats(mode), todayNumber), current().label);
+}
+
+/** The other mode, to offer from the results screen while it isn't finished. */
+function unfinishedOtherMode() {
+  const other = Object.keys(MODES).find((m) => m !== mode);
+  const saved = loadProgress(key, other);
+  const finished = MODES[other].isValid(saved) && saved.status === 'done';
+  return finished ? null : { key: other, label: MODES[other].label };
+}
+
+/** Each mode's card on the home screen, from its saved game. */
+function homeModes() {
+  return Object.entries(MODES).map(([key_, m]) => {
+    const saved = key_ === mode ? state : loadProgress(key, key_);
+    const game = m.isValid(saved) ? saved : null;
+    const round = game ? currentRound(game, categories) + 1 : 1;
+    return {
+      key: key_, label: m.label, max: m.max, score: game?.score,
+      ...modeCardStatus(game, { title: m.title, max: m.max, round, rounds: categories.length }),
+    };
   });
 }
 
-function switchMode(next) {
+function showView(next) {
+  view = next;
+  if (view === 'rounds') page = 0;
+  showMessage('');
+  draw();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/** Opens a mode: its next unchecked round, or its results once done. { home } stays on home. */
+function switchMode(next, { home = false } = {}) {
   mode = MODES[next] ? next : 'classic';
   saveSetting('mode', mode);
   const saved = loadProgress(key, mode);
   state = current().isValid(saved) ? saved : current().fresh();
-  // Pick up where the player left off; a finished game opens on round 1 to look back through.
+  // Pick up where the player left off; a finished game opens on its results.
   page = state.status === 'done' ? 0 : currentRound(state, categories);
-  renderChrome(mode, number, current());
+  view = home ? 'home' : state.status === 'done' ? 'results' : 'rounds';
+  renderChrome(mode, number);
   draw();
   showMessage('');
   if (state.status === 'done' && isToday) startCountdown(msUntilTomorrow);
@@ -117,8 +187,12 @@ const picker = document.getElementById('date-picker');
 picker.min = dateKey(LAUNCH_DATE);
 picker.max = todayKey;
 picker.value = key;
+document.getElementById('date-text').textContent = longDate(date);
+document.getElementById('other-days-btn').addEventListener('click', () => openDatePicker(picker));
 document.getElementById('archive-banner').hidden = isToday;
 document.getElementById('next-puzzle').hidden = !isToday;
+document.getElementById('home-next').hidden = !isToday;
+if (isToday) startHomeCountdown(msUntilTomorrow);
 
 picker.addEventListener('change', () => {
   // Some mobile browsers ignore min/max on date inputs, so limit the date here too.
@@ -134,7 +208,50 @@ picker.addEventListener('change', () => {
   location.assign(url);
 });
 
-switchMode(params.get('mode') ?? loadSetting('mode', 'classic'));
+// ---------- Home and How to play ----------
+
+document.getElementById('hero-goat').replaceWith(goatImage('hello', { size: 'lg', alt: "Topo the goat, in an explorer's hat, says hi" }));
+document.getElementById('sheet-goat').replaceWith(goatImage('thinking', { size: 'sm' }));
+// The same rules text on the home screen and in the How to play dialog.
+const rules = rulesHtml({ countries: PER_DAY, rounds: CATEGORIES_PER_DAY });
+document.getElementById('home-rules').innerHTML = rules;
+document.getElementById('sheet-rules').innerHTML = rules;
+
+const rulesDialog = document.getElementById('rules-dialog');
+const openRules = () => rulesDialog.showModal();
+document.getElementById('help-btn').addEventListener('click', openRules);
+document.getElementById('aside').addEventListener('click', (event) => {
+  if (event.target.closest('#aside-help')) openRules();
+});
+// A click on the scrim (outside the sheet) closes it, like Esc.
+rulesDialog.addEventListener('click', (event) => {
+  const box = rulesDialog.getBoundingClientRect();
+  const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+  if (!inside) rulesDialog.close();
+});
+
+// Home sits in front of the game; a ?mode= link still opens that mode straight away.
+switchMode(params.get('mode') ?? loadSetting('mode', 'classic'), { home: !params.has('mode') });
+
+// First visit: show the rules once.
+if (!loadSetting('seenRules', false)) {
+  saveSetting('seenRules', true);
+  openRules();
+}
+
+// Play / Results on a mode card opens that mode exactly as the tabs do.
+document.getElementById('mode-cards').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-play]');
+  if (!button) return;
+  switchMode(button.dataset.play);
+  window.scrollTo({ top: 0 });
+  document.querySelector('.mode-tabs [aria-selected="true"]').focus();
+});
+
+document.getElementById('home-btn').addEventListener('click', () => {
+  showView('home');
+  document.getElementById('hero-title').focus({ preventScroll: true });
+});
 
 // ---------- Events ----------
 
@@ -196,15 +313,16 @@ pageEl.addEventListener('change', (event) => {
   const box = event.target.closest('input.slider-value');
   if (!box || mode !== 'hard') return;
   const cat = categories.find((c) => c.key === box.dataset.key);
-  const value = parseGuess(cat, box.value);
+  const guess = readGuess(cat, box.value);
   const { min, max } = cat.slider;
-  if (value == null) {
+  if (guess == null) {
     if (box.value.trim()) showMessage('Type a number, like 67, 1.4B or 350k.');
   } else {
-    showMessage(value < min || value > max
+    // Any guess moved inside the range says so: the box then shows the end value, not the typed one.
+    showMessage(guess.clamped
       ? `${cat.label} goes from ${cat.format(min)} to ${cat.format(max)}, so your guess was moved to the end.`
       : '');
-    update(setGuess(state, cat.key, Number(box.dataset.index), toPosition(cat, value)));
+    update(setGuess(state, cat.key, Number(box.dataset.index), toPosition(cat, guess.value)));
   }
   updateHardCell(box, state, categories, current().countries, page); // shows the guess, or undoes bad text
 });
@@ -228,18 +346,34 @@ pageEl.addEventListener('focusin', (event) => {
 
 // Check: locks the current round and shows its score. The last round finishes the game.
 document.getElementById('submit-btn').addEventListener('click', () => {
-  update(current().check(state, categories[page].key, current().countries));
+  const cat = categories[page];
+  update(current().check(state, cat.key, current().countries));
   if (state.status === 'done' && isToday) {
     recordResult(number, state.score, mode); // before drawing, so the summary's stats include today
     startCountdown(msUntilTomorrow);
   }
-  draw();
   if (state.status === 'done') {
-    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showView('results'); // the last round: on to the results screen
+    document.getElementById('review-btn').focus({ preventScroll: true });
   } else {
+    draw();
     document.getElementById('next-btn').focus();
+    playReveal(pageEl); // visual only: the round is already drawn as checked
+  }
+  // The live region says what the reveal shows: "Round 1: 22 of 40. Malaysia spot on."
+  if (isLocked(state, cat.key)) {
+    const said = roundAnnouncement(categories.indexOf(cat), result.rows[cat.key], current().spotOn(result, cat));
+    showMessage(state.status === 'done' ? `${said} Final score: ${result.total} of ${result.max}.` : said);
   }
 });
+
+document.getElementById('review-btn').addEventListener('click', () => showView('rounds'));
+document.getElementById('other-mode-btn').addEventListener('click', (event) => {
+  switchMode(event.currentTarget.dataset.mode);
+  window.scrollTo({ top: 0 });
+  document.querySelector('.mode-tabs [aria-selected="true"]').focus();
+});
+document.getElementById('results-btn').addEventListener('click', () => showView('results'));
 
 document.getElementById('share-btn').addEventListener('click', async () => {
   showMessage(await share(current().shareText(result)));

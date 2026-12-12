@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mockup · Home · Daily Geo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="mockups.css">
+  <script>const theme = new URLSearchParams(location.search).get('theme'); if (theme) document.documentElement.dataset.theme = theme;</script>
+  <style>
+    .hero { border-radius: var(--radius-xl); padding: var(--space-5) var(--space-4); border: var(--border-thin) solid var(--color-line); overflow: hidden; display: flow-root; }
+    .hero h1 { font-size: var(--text-3xl); }
+    .hero .date { margin-top: var(--space-2); font-weight: var(--weight-semibold); }
+    .hero .goat { float: right; width: 112px; height: 112px; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) var(--space-2) var(--space-2); shape-outside: circle(50%); }
+    .today-cats { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .left { display: grid; gap: var(--space-4); }
+    .modes { display: grid; gap: var(--space-3); }
+    .mode-card { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-4); }
+    .mode-card h2 { font-size: var(--text-xl); }
+    .mode-card .btn { grid-row: 1 / span 2; grid-column: 2; }
+    .mode-card .status { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-sm); color: var(--color-ink-muted); }
+    .mode-card.is-done { background: var(--color-surface-sunken); box-shadow: none; }
+    .done-score { font-family: var(--font-display); font-weight: var(--weight-display); color: var(--color-ink); }
+    .rules-card h2 { font-size: var(--text-2xl); margin-bottom: var(--space-1); }
+    footer { text-align: center; font-size: var(--text-xs); color: var(--color-ink-muted); padding: var(--space-6) var(--space-4); }
+    @media (min-width: 960px) {
+      .page { max-width: var(--page-max); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: var(--space-6); gap: var(--space-5); align-items: start; }
+      .hero { grid-column: 1 / -1; padding: var(--space-6) var(--space-7); }
+      .hero h1 { font-size: var(--text-4xl); max-width: 16ch; }
+      .hero .goat { width: 200px; height: 200px; margin: 0 var(--space-5) 0 var(--space-5); }
+      .left { position: sticky; top: calc(var(--topbar-height) + var(--space-6)); }
+      .rules-card { padding: var(--space-6); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="home.html" aria-label="Daily Geo home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 28 L13 9 L18 17 L21 13 L30 28 Z" fill="var(--color-accent)"/><path d="M13 10 V2 L20 4.5 L13 7" fill="var(--color-summit)" stroke="var(--color-ink)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span class="brand-name">Daily Geo</span>
+    </a>
+    <span class="spacer"></span>
+    <span class="chip chip-streak" title="12-day streak"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14 L6 5 L9 10 L11 7 L15 14 Z" fill="currentColor"/></svg>12</span>
+    <button class="icon-btn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
+    <button class="icon-btn" aria-label="Statistics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
+  </header>
+
+  <main class="page">
+    <section class="hero topo" aria-labelledby="hero-title">
+      <img class="goat goat-lg" src="../../src/assets/goat/goat-hello.svg" alt="Topo the goat, in an explorer's hat, says hi">
+      <div>
+        <p class="eyebrow">Puzzle #12</p>
+        <h1 id="hero-title">How well do you know the world?</h1>
+        <p class="date">Saturday 12 December 2026 <a href="#" style="margin-left:var(--space-2)">Other days</a></p>
+      </div>
+    </section>
+
+    <div class="left">
+      <section class="card" aria-labelledby="today-title">
+        <p class="eyebrow" id="today-title">Today's categories</p>
+        <div class="today-cats" style="margin-top:var(--space-2)">
+          <span class="chip">Population</span><span class="chip">Forest cover</span><span class="chip">Life expectancy</span>
+        </div>
+      </section>
+
+      <section class="modes" aria-label="Game modes">
+        <article class="card mode-card is-done">
+          <h2>Classic</h2>
+          <a class="btn btn-secondary" href="results.html">Results</a>
+          <p class="status"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--color-great)"/><path d="M4.5 8.2l2.3 2.3 4.7-4.8" fill="none" stroke="var(--color-surface)" stroke-width="2" stroke-linecap="round"/></svg> Done · <span class="done-score">26</span>/36</p>
+        </article>
+        <article class="card mode-card">
+          <h2>Hard</h2>
+          <a class="btn btn-lg" href="round-hard.html">Play</a>
+          <p class="status">Guess the real numbers · up to 120</p>
+        </article>
+      </section>
+      <p class="muted" style="font-size:var(--text-sm);text-align:center">Next puzzle in <span class="num">05:12:33</span></p>
+    </div>
+
+    <section class="card rules-card rules" aria-labelledby="rules-title">
+      <h2 id="rules-title">How to play</h2>
+      <p class="muted">Every day at midnight there's a new puzzle: 3 categories, and two sets of 4 countries, one for each mode. Everyone gets the same puzzle.</p>
+
+      <h3>Classic: put them in order</h3>
+      <ol>
+        <li>Each round is one category, like <b>Population</b>.</li>
+        <li>Drag the 4 countries into order, highest at the top. With a keyboard, focus a country and press <kbd>↑</kbd> <kbd>↓</kbd>.</li>
+        <li>Press <b>Check</b> to lock the round. Locked rounds can't change.</li>
+        <li>Right spot: <b>3 points</b>. One place off: <b>1 point</b>. Up to 12 a round, 36 a day.</li>
+      </ol>
+
+      <h3>Hard: guess the real numbers</h3>
+      <ol>
+        <li>Same 3 categories, 4 different countries.</li>
+        <li>Drag each slider or type a number. <span class="num">67</span>, <span class="num">67M</span> and <span class="num">1.4B</span> all work.</li>
+        <li>Sliders start empty. A slider you never touch counts as a guess in the middle.</li>
+        <li>Press <b>Check</b>: the line marks the real value.</li>
+        <li>Up to <b>10 points</b> per country, scored by how far off you are. Up to 40 a round, 120 a day.</li>
+      </ol>
+      <div class="table-scroll">
+        <table class="score-table">
+          <caption class="visually-hidden">Hard mode points by how far off the guess is</caption>
+          <thead><tr><th scope="col">Points</th><th scope="col">Within %</th><th scope="col">Within % points</th><th scope="col">Within years</th></tr></thead>
+          <tbody>
+            <tr><td class="pts" style="color:var(--color-great)">10</td><td>2%</td><td>1</td><td>0.5</td></tr>
+            <tr><td class="pts" style="color:var(--color-great)">9</td><td>5%</td><td>2</td><td>1</td></tr>
+            <tr><td class="pts" style="color:var(--color-great)">8</td><td>10%</td><td>4</td><td>2</td></tr>
+            <tr><td class="pts" style="color:var(--color-close)">6</td><td>20%</td><td>7</td><td>3</td></tr>
+            <tr><td class="pts" style="color:var(--color-close)">4</td><td>35%</td><td>10</td><td>5</td></tr>
+            <tr><td class="pts" style="color:var(--color-miss)">2</td><td>60%</td><td>15</td><td>8</td></tr>
+            <tr><td class="pts" style="color:var(--color-miss)">1</td><td>100%</td><td>25</td><td>12</td></tr>
+          </tbody>
+          <tfoot><tr><td class="pts">0</td><td colspan="3" class="muted">further off</td></tr></tfoot>
+        </table>
+      </div>
+      <p style="margin-top:var(--space-3)">Most categories count <b>percent off</b> (guess 90 for a real 100: 10% off). Categories that are already a share (internet users, forest cover…) count <b>percentage points</b>, and life expectancy counts <b>years</b>.</p>
+
+      <h3>Colours</h3>
+      <p class="legend"><span><i style="background:var(--color-great)"></i>Green: 8–10 points (Classic: right spot)</span><span><i style="background:var(--color-close)"></i>Amber: 4–7 (one off)</span><span><i style="background:var(--color-miss)"></i>Red: 0–3 (further)</span></p>
+
+      <h3>Streaks and other days</h3>
+      <p>Finish today's puzzle to grow your streak; each mode keeps its own. Puzzles from other days are for fun and don't count.</p>
+      <p>Sharing gives a spoiler-free grid of coloured squares.</p>
+    </section>
+  </main>
+  <footer>Data: World Bank, World Development Indicators (CC BY 4.0)</footer>
+</body>
+</html>

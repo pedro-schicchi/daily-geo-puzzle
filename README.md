@@ -29,6 +29,7 @@ Stop a running server with `Ctrl+C`.
 | `?date=2026-12-25` | Play the puzzle for another date |
 | `?reset` | Wipe saved progress and stats |
 | `?reset&date=2026-12-03` | Both |
+| `?flags=svg` / `?flags=emoji` | Force SVG or emoji flags (normally picked per device; Windows gets SVG) |
 
 ## How a day works
 
@@ -40,9 +41,13 @@ Each day (`src/daily.js`, seeded by the puzzle number, so the same for everyone)
   data for all 3 categories. (Classic's results show real values, so the modes never share
   a country.)
 
-Each category is one page. **Classic:** drag the countries into order (or move the focused
-one with the arrow keys). **Hard:** a slider per country; log scale where values span orders
-of magnitude, linear otherwise (see the `slider` field of each category).
+Each category is one round, checked one at a time; after the last, a results screen.
+**Classic:** drag the countries into order (or move the focused one with the arrow keys).
+**Hard:** a slider (or typed number) per country. Points reward closeness in percent:
+10 within 2%, down to 1 within 100% (percentage points for 0–100% shares, years for life
+expectancy). Each category can tune its own tiers (`scoring` in `src/categories.js`; defaults
+are `DEFAULT_TIERS` in `src/hard.js`). Every guess is scored into one shape, with a band
+(great 8–10 pts, close 4–7, miss 0–3) that the board, summary and share grid all read.
 
 ## Structure
 

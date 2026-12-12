@@ -13,6 +13,19 @@ export function pointsFor(distance) {
   return POINTS_BY_DISTANCE[distance] ?? 0;
 }
 
+/**
+ * Colour band names, the same as Hard's (hard.js BANDS), so the board and share code have one
+ * path. A cell: 'great' = right spot, 'close' = one off, 'miss' = further. A round: 'great' when
+ * every country is in its right spot, 'close' when it scored anything, else 'miss'.
+ */
+const BAND_BY_DISTANCE = ['great', 'close', 'miss'];
+export function cellBand(distance) {
+  return BAND_BY_DISTANCE[Math.min(distance, BAND_BY_DISTANCE.length - 1)];
+}
+export function roundBand(points, max) {
+  return points === max ? 'great' : points > 0 ? 'close' : 'miss';
+}
+
 export function maxScore(categoryCount, countryCount) {
   return categoryCount * countryCount * POINTS_BY_DISTANCE[0];
 }
@@ -85,7 +98,7 @@ function distance(guess, { lo, hi }) {
 
 /**
  * Scores a full board (every round, checked or not: the UI only shows checked ones).
- * Returns { total, max, rows: { [key]: { points, max, cells: [{ points, distance, rank }] } } }.
+ * Returns { total, max, rows: { [key]: { points, max, band, cells: [{ points, band, distance, rank }] } } }.
  */
 export function scoreBoard(countries, categories, picks) {
   const rows = {};
@@ -94,10 +107,11 @@ export function scoreBoard(countries, categories, picks) {
     const ranks = trueRanks(countries.map((c) => c[key]));
     const cells = picks[key].map((guess, i) => {
       const d = distance(guess, ranks[i]);
-      return { points: pointsFor(d), distance: d, rank: ranks[i].lo };
+      return { points: pointsFor(d), band: cellBand(d), distance: d, rank: ranks[i].lo };
     });
     const points = cells.reduce((sum, c) => sum + c.points, 0);
-    rows[key] = { points, max: maxScore(1, countries.length), cells };
+    const max = maxScore(1, countries.length);
+    rows[key] = { points, max, band: roundBand(points, max), cells };
     total += points;
   }
   return { total, max: maxScore(categories.length, countries.length), rows };

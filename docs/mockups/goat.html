@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mockup · Topo the goat · Daily Geo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="mockups.css">
+  <script>const theme = new URLSearchParams(location.search).get('theme'); if (theme) document.documentElement.dataset.theme = theme;</script>
+  <style>
+    .sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
+    .expr { display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
+    .expr h2 { font-size: var(--text-xl); }
+    .expr .when { font-size: var(--text-sm); color: var(--color-ink-muted); }
+    .expr .say { font-style: italic; }
+    .sizes { display: flex; align-items: end; gap: var(--space-5); flex-wrap: wrap; }
+    .sizes figure { margin: 0; text-align: center; font-size: var(--text-xs); color: var(--color-ink-muted); }
+    .page { max-width: var(--page-max); }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Mascot</p>
+      <h1 style="font-size:var(--text-3xl)">Topo, the explorer goat</h1>
+      <p class="muted" style="max-width:60ch;margin-top:var(--space-2)">A mountain goat in a pith helmet (the horns go through it). Goats have horizontal pupils, so Topo does too: that's the joke that makes the face. Six expressions, all from one source, <code>goat/make_goats.py</code>.</p>
+    </header>
+
+    <section class="sheet-grid" aria-label="Expressions">
+      <article class="card expr">
+        <img class="goat goat-lg" src="../../src/assets/goat/goat-hello.svg" alt="">
+        <h2>hello</h2>
+        <p class="when">Home screen before today's game. First visit.</p>
+        <p class="say">"Ready for a climb?"</p>
+      </article>
+      <article class="card expr">
+        <img class="goat goat-lg" src="../../src/assets/goat/goat-thinking.svg" alt="">
+        <h2>thinking</h2>
+        <p class="when">How to play sheet. Round aside while unchecked. Loading.</p>
+        <p class="say">"Nigeria or Brazil on top? I always mix those two up."</p>
+      </article>
+      <article class="card expr">
+        <img class="goat goat-lg goat-pop" src="../../src/assets/goat/goat-spot-on.svg" alt="">
+        <h2>spot-on</h2>
+        <p class="when">Round or day ≥ 85% of max (Classic 12/12, Hard ≥ 34/40). Also pops beside a single "Spot on!" row.</p>
+        <p class="say">"Flag planted. Summit!"</p>
+      </article>
+      <article class="card expr">
+        <img class="goat goat-lg" src="../../src/assets/goat/goat-close.svg" alt="">
+        <h2>close</h2>
+        <p class="when">Round or day 50–84% of max.</p>
+        <p class="say">"Good climb! Malaysia spot on."</p>
+      </article>
+      <article class="card expr">
+        <img class="goat goat-lg" src="../../src/assets/goat/goat-miss.svg" alt="">
+        <h2>miss</h2>
+        <p class="when">Round or day under 50% of max. Never mocks the player: the goat is the one who fell over.</p>
+        <p class="say">"Lost in the fog. The mountain will be here tomorrow."</p>
+      </article>
+      <article class="card expr">
+        <img class="goat goat-lg" src="../../src/assets/goat/goat-streak.svg" alt="">
+        <h2>streak</h2>
+        <p class="when">Streak banner on results; extra pop at 3, 7, 14, 30, 50, 100 days, then every 100.</p>
+        <p class="say">"12 days. Too cool for base camp."</p>
+      </article>
+    </section>
+
+    <section class="card" aria-labelledby="sizes-title">
+      <h2 id="sizes-title" style="font-size:var(--text-xl);margin-bottom:var(--space-3)">Sizes</h2>
+      <div class="sizes">
+        <figure><img class="goat goat-sm" src="../../src/assets/goat/goat-close.svg" alt=""><figcaption>--goat-sm 48px<br>chips, share card</figcaption></figure>
+        <figure><img class="goat goat-md" src="../../src/assets/goat/goat-close.svg" alt=""><figcaption>--goat-md 96px<br>round reveal, asides</figcaption></figure>
+        <figure><img class="goat goat-lg" src="../../src/assets/goat/goat-close.svg" alt=""><figcaption>--goat-lg 160px<br>home hero, results</figcaption></figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

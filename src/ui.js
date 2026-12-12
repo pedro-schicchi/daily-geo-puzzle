@@ -7,6 +7,7 @@
 import { orderOf, scoreBoard } from './game.js';
 import { isLocked, currentRound } from './rounds.js';
 import { flagElement } from './flags.js';
+import { goatImage, goatMood, roundLine, MOOD_ALT } from './goat.js';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -110,10 +111,27 @@ const gripIcon = () => svgIcon('0 0 20 20',
   [[7, 5], [13, 5], [7, 10], [13, 10], [7, 15], [13, 15]].map(([cx, cy]) => ['circle', { cx, cy, r: 1.6 }]),
   { fill: 'currentColor' });
 
-/** "Round 1: 7 / 12 points", shown on a page once its round is checked. */
-export function roundScore(row) {
-  return el('p', { className: 'round-score' },
-    el('strong', {}, `${row.points} / ${row.max}`), ' points this round');
+/**
+ * Shown on a page once its round is checked: Topo reacting to the score, "7 / 12 points this
+ * round" (the first number counts up during the reveal, reveal.js) and Topo's line.
+ *   spotOn: names of the countries that were spot on
+ */
+export function roundScore(row, spotOn = []) {
+  const mood = goatMood(row.points, row.max);
+  const block = el('div', { className: 'goat-say round-reveal' },
+    goatImage(mood, { size: 'md', alt: MOOD_ALT[mood] }),
+    el('div', {},
+      el('p', { className: 'round-score' },
+        el('strong', {}, el('span', { className: 'count' }, String(row.points)), el('small', {}, ` / ${row.max}`)),
+        ' points this round'),
+      el('p', { className: 'goat-line' }, roundLine(mood, spotOn))));
+  block.dataset.mood = mood;
+  return block;
+}
+
+/** Classic: the countries put in their right spot in a checked round. */
+export function classicSpotOn(result, cat, countries) {
+  return result.rows[cat.key].cells.flatMap((cell, i) => (cell.band === 'great' ? [countries[i].name] : []));
 }
 
 /**
@@ -186,6 +204,7 @@ export function renderClassic(state, countries, categories, page) {
       // Checked: the real value takes the capital's place under the name.
       countryLabel(country, done ? cat.format(country[cat.key]) : country.capital));
     item.dataset.position = position;
+    item.style.setProperty('--i', position); // reveal stagger
 
     if (done) {
       item.classList.add('revealed', cell.band);
@@ -204,7 +223,7 @@ export function renderClassic(state, countries, categories, page) {
 
   fill($('page'),
     pageHeader(cat, page, categories.length, done ? 'Your order, with the real ranks' : `${cat.hint}. Drag to reorder.`),
-    done ? roundScore(result.rows[cat.key]) : null,
+    done ? roundScore(result.rows[cat.key], classicSpotOn(result, cat, countries)) : null,
     el('p', { className: 'list-end eyebrow' }, '▲ Highest'),
     el('ol', { className: 'rank-list' }, ...items),
     el('p', { className: 'list-end eyebrow' }, '▼ Lowest'));

@@ -375,15 +375,6 @@ main {
 .page-head { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
 .page-head h3 { font-size: var(--text-2xl); }
 .page-head .hint { color: var(--color-ink-muted); font-size: var(--text-sm); }
-.round-score {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-}
-.round-score strong { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-2xl); letter-spacing: var(--tracking-display); color: var(--color-ink); margin-right: var(--space-1); }
 .country-label { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .country { min-width: 0; display: flex; flex-direction: column; line-height: var(--leading-snug); }
 .country-name { font-weight: var(--weight-bold); overflow-wrap: anywhere; }
@@ -559,13 +550,7 @@ main {
 .closeness.great { background: var(--color-great-soft); color: var(--color-great); }
 .closeness.close { background: var(--color-close-soft); color: var(--color-close); }
 .closeness.miss { background: var(--color-miss-soft); color: var(--color-miss); }
-.guess-row.revealed input[type=range] {
-  --track-fill: linear-gradient(to right,
-    transparent calc(11px + (100% - 22px) * var(--gap-from)),
-    var(--band) 0, var(--band) calc(11px + (100% - 22px) * var(--gap-to)),
-    transparent 0);
-  cursor: default;
-}
+.guess-row.revealed input[type=range] { cursor: default; }
 .guess-row.revealed input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -7px; background: var(--color-surface); border: 3px solid var(--color-ink-muted); box-shadow: none; }
 .guess-row.revealed input[type=range]::-moz-range-thumb { width: 22px; height: 22px; background: var(--color-surface); border: 3px solid var(--color-ink-muted); box-shadow: none; }
 /* The real value: a 4px ink line, 26px tall, with a 10px dot on top and a halo in the surface
@@ -590,6 +575,75 @@ main {
 .reveal-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--color-ink-muted); }
 .reveal-line span + span::before { content: "·"; margin-right: var(--space-2); }
 .reveal-line b { color: var(--color-ink); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+
+
+/* ---------- Topo the goat ---------- */
+.goat { display: block; flex: none; }
+.goat-xs { width: calc(var(--goat-sm) / 2); height: calc(var(--goat-sm) / 2); margin: -4px 0; } /* the pop next to a "Spot on!" */
+.goat-sm { width: var(--goat-sm); height: var(--goat-sm); }
+.goat-md { width: var(--goat-md); height: var(--goat-md); }
+.goat-lg { width: var(--goat-lg); height: var(--goat-lg); }
+.goat-say { position: relative; display: flex; align-items: center; gap: var(--space-3); }
+.bubble {
+  position: relative; padding: var(--space-2) var(--space-3);
+  background: var(--color-surface); border: var(--border-thick) solid var(--color-ink); border-radius: var(--radius-lg);
+  font-size: var(--text-sm); font-weight: var(--weight-semibold); line-height: var(--leading-snug);
+}
+.bubble::before { content: ""; position: absolute; left: -9px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: inherit; border-left: var(--border-thick) solid var(--color-ink); border-bottom: var(--border-thick) solid var(--color-ink); transform: rotate(45deg); }
+
+/* A checked round: Topo, the round score and Topo's line. */
+.round-reveal { margin-bottom: var(--space-4); }
+.round-score { font-size: var(--text-sm); color: var(--color-ink-muted); }
+.round-score strong {
+  display: block;
+  font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-2xl);
+  letter-spacing: var(--tracking-display); line-height: var(--leading-tight); color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.round-score small { font-size: var(--text-lg); color: var(--color-ink-muted); font-weight: var(--weight-bold); }
+.goat-line { font-size: var(--text-sm); color: var(--color-ink-muted); margin-top: var(--space-1); }
+
+/* ---------- Reveal after Check (reveal.js adds .is-revealing for its length) ----------
+   Rows go one by one, --stagger apart (--i is each row's order): Classic rows flood with their
+   band and the points pop; Hard markers slide from the guess to the real value, the band tint
+   fills in behind and the pill pops. Then Topo pops in. Reduced motion: never added. */
+@property --tint { syntax: "<number>"; inherits: true; initial-value: 1; }
+.guess-row.revealed { --tint: 1; }
+.guess-row.revealed input[type=range] {
+  --band-tint: color-mix(in srgb, var(--band) calc(var(--tint) * 100%), transparent);
+  --track-fill: linear-gradient(to right,
+    transparent calc(11px + (100% - 22px) * var(--gap-from)),
+    var(--band-tint) 0, var(--band-tint) calc(11px + (100% - 22px) * var(--gap-to)),
+    transparent 0);
+}
+.is-revealing .rank-item.revealed { animation: band-flood var(--duration-slow) var(--ease-standard) calc(var(--i) * var(--stagger)) both; }
+.is-revealing .rank-item .reveal { animation: pop var(--duration-slow) var(--ease-bounce) calc(var(--i) * var(--stagger) + var(--duration-fast)) both; }
+.is-revealing .answer-marker { animation: marker-slide var(--duration-reveal) var(--ease-out) calc(var(--i) * var(--stagger)) both; }
+.is-revealing .guess-row.revealed { animation: tint-in var(--duration-base) var(--ease-standard) calc(var(--i) * var(--stagger) + var(--duration-reveal) * 0.6) both; }
+.is-revealing .guess-row .closeness { animation: pop var(--duration-slow) var(--ease-bounce) calc(var(--i) * var(--stagger) + var(--duration-reveal)) both; }
+.is-revealing .round-reveal .goat { animation: goat-pop var(--duration-celebrate) var(--ease-bounce) calc(var(--stagger) * 3 + var(--duration-reveal) * 0.5) both; }
+@keyframes band-flood { from { background-color: var(--color-surface); border-color: var(--color-line); } }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+@keyframes marker-slide { from { left: calc(11px + (100% - 22px) * var(--guess)); } }
+@keyframes tint-in { from { --tint: 0; } to { --tint: 1; } }
+@keyframes goat-pop { 0% { transform: scale(0.4) rotate(-12deg); opacity: 0; } 40% { transform: scale(1.08) rotate(4deg); opacity: 1; } 100% { transform: none; } }
+/* Spot-on: 12 small gold triangles burst from the goat and fall within 800ms. */
+.confetti { position: absolute; left: calc(var(--goat-md) / 2); top: 50%; pointer-events: none; }
+.confetti i {
+  position: absolute; width: 10px; height: 10px; margin: -5px;
+  background: var(--color-summit);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  animation: confetti 800ms var(--ease-out) calc(var(--stagger) * 3 + var(--duration-reveal) * 0.5 + 200ms) both;
+}
+@keyframes confetti {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 36px)) rotate(var(--spin)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .goat, .confetti { animation: none !important; }
+}
 
 
 /* ---------- Action bar: Back, progress, primary ---------- */

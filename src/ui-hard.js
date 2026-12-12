@@ -3,6 +3,7 @@
 
 import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore } from './ui.js';
 import { SLIDER_STEPS, MAX_CELL_POINTS, BANDS, toValue, isRoundComplete, scoreHard } from './hard.js';
+import { goatImage } from './goat.js';
 import { isLocked, currentRound } from './rounds.js';
 
 const MIDDLE = SLIDER_STEPS / 2;
@@ -27,14 +28,18 @@ export function renderHard(state, countries, categories, page) {
       Object.entries(revealPositions(position, cell.answerPosition))
         .forEach(([name, value]) => track.style.setProperty(name, value));
       track.append(el('span', { className: 'answer-marker', title: 'Real value' }));
-      return el('li', { className: `guess-row revealed ${cell.band}` },
+      const spotOn = cell.points === MAX_CELL_POINTS;
+      const row = el('li', { className: `guess-row revealed ${cell.band}` },
         countryLabel(country, null),
         el('p', { className: `closeness ${cell.band}` },
+          spotOn ? goatImage('spot-on', { size: 'xs' }) : null, // a small pop next to a "Spot on!"
           cell.label, ' ', el('strong', { className: 'points' }, `+${cell.points}`)),
         track,
         el('p', { className: 'reveal-line' },
           el('span', {}, 'You: ', el('b', {}, cat.format(toValue(cat, position)))),
           el('span', {}, 'Real: ', el('b', {}, cat.format(country[cat.key])))));
+      row.style.setProperty('--i', i); // reveal stagger
+      return row;
     }
 
     // Typeable alternative to dragging: "67", "1.4B", "350k" (read by readGuess in main.js).
@@ -59,7 +64,7 @@ export function renderHard(state, countries, categories, page) {
   const hint = done ? 'The line marks the real value' : `Range ${rangeNote(cat)}. Drag, or type a number like ${example}.`;
   fill($('page'),
     pageHeader(cat, page, categories.length, hint),
-    done ? roundScore(result.rows[cat.key]) : null,
+    done ? roundScore(result.rows[cat.key], hardSpotOn(result, cat, countries)) : null,
     el('ul', { className: 'guess-list' }, ...rows));
   renderHardFooter(state, categories, countries, page, result);
   return result;
@@ -92,6 +97,11 @@ function showHardCell(row, cat, position) {
   slider.style.setProperty('--fill', String(sliderFill(position)));
   // Echo the guess back in the game's own format ("1.4b" becomes "1.40 B").
   box.value = set ? cat.format(toValue(cat, position)) : '';
+}
+
+/** Hard: the countries guessed spot on (full points) in a checked round. */
+export function hardSpotOn(result, cat, countries) {
+  return result.rows[cat.key].cells.flatMap((cell, i) => (cell.points === MAX_CELL_POINTS ? [countries[i].name] : []));
 }
 
 /** How much of the slider's track is filled (0..1): none while the slider is untouched. */

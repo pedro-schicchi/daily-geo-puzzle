@@ -11,9 +11,11 @@ import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
 import {
   renderChrome, renderClassic, renderSummary, showMessage, renderStats, startCountdown, CLASSIC_LEGEND,
-  longDate, liveStreak, renderStreakChip, openDatePicker,
+  longDate, liveStreak, renderStreakChip, openDatePicker, classicSpotOn,
 } from './ui.js';
-import { renderHard, updateHardCell, HARD_LEGEND } from './ui-hard.js';
+import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn } from './ui-hard.js';
+import { playReveal, stopReveal } from './reveal.js';
+import { roundAnnouncement } from './goat.js';
 import { makeSortable } from './sortable.js';
 import { shareClassic, shareHard, share } from './share.js';
 
@@ -53,6 +55,7 @@ const MODES = {
     render: (s, c, page) => renderClassic(s, c, categories, page),
     check: (s, key, c) => checkRound(s, key, c, categories),
     legend: CLASSIC_LEGEND,
+    spotOn: (r, cat) => classicSpotOn(r, cat, puzzle.classic),
     shareText: (r) => shareClassic(number, r, categories),
   },
   hard: {
@@ -65,6 +68,7 @@ const MODES = {
     render: (s, c, page) => renderHard(s, c, categories, page),
     check: (s, key, c) => checkHardRound(s, key, c, categories),
     legend: HARD_LEGEND,
+    spotOn: (r, cat) => hardSpotOn(r, cat, puzzle.hard),
     shareText: (r) => shareHard(number, r, categories),
   },
 };
@@ -78,6 +82,7 @@ let view = 'rounds';
 const current = () => MODES[mode];
 
 function draw() {
+  stopReveal();
   result = current().render(state, current().countries, page);
   const done = state.status === 'done';
   const showResults = done && view === 'results';
@@ -253,7 +258,8 @@ pageEl.addEventListener('focusin', (event) => {
 
 // Check: locks the current round and shows its score. The last round finishes the game.
 document.getElementById('submit-btn').addEventListener('click', () => {
-  update(current().check(state, categories[page].key, current().countries));
+  const cat = categories[page];
+  update(current().check(state, cat.key, current().countries));
   if (state.status === 'done' && isToday) {
     recordResult(number, state.score, mode); // before drawing, so the summary's stats include today
     startCountdown(msUntilTomorrow);
@@ -264,6 +270,12 @@ document.getElementById('submit-btn').addEventListener('click', () => {
   } else {
     draw();
     document.getElementById('next-btn').focus();
+    playReveal(pageEl); // visual only: the round is already drawn as checked
+  }
+  // The live region says what the reveal shows: "Round 1: 22 of 40. Malaysia spot on."
+  if (isLocked(state, cat.key)) {
+    const said = roundAnnouncement(categories.indexOf(cat), result.rows[cat.key], current().spotOn(result, cat));
+    showMessage(state.status === 'done' ? `${said} Final score: ${result.total} of ${result.max}.` : said);
   }
 });
 

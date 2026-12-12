@@ -131,7 +131,8 @@ def svg(name, face, props="", tilt=0, title=""):
 
 
 if __name__ == "__main__":
-    here = Path(__file__).parent
+    # The SVGs live with the app's assets; the mockups load them from there.
+    out = Path(__file__).resolve().parents[3] / "src" / "assets" / "goat"
     for name, parts in EXPRESSIONS.items():
-        (here / f"goat-{name}.svg").write_text(svg(name, **parts), encoding="utf-8")
+        (out / f"goat-{name}.svg").write_text(svg(name, **parts), encoding="utf-8")
         print("wrote", f"goat-{name}.svg")

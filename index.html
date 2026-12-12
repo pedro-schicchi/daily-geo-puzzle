@@ -14,10 +14,14 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Daily Geo</h1>
-    <span id="puzzle-label" class="muted"></span>
-    <input id="date-picker" class="date-picker" type="date" aria-label="Puzzle date" />
-    <button id="stats-btn" class="icon-btn" aria-label="Statistics">📊</button>
+    <span class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path class="brand-rock" d="M2 28 L13 9 L18 17 L21 13 L30 28 Z"/><path class="brand-flag" d="M13 10 V2 L20 4.5 L13 7"/></svg>
+      <span class="brand-name brand-title">Daily Geo</span>
+      <span id="puzzle-label" class="brand-name"></span>
+    </span>
+    <span class="spacer"></span>
+    <span id="streak-chip" class="chip chip-streak" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14 L6 5 L9 10 L11 7 L15 14 Z" fill="currentColor"/></svg><span id="streak-count"></span></span>
+    <button id="stats-btn" class="icon-btn" aria-label="Statistics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
   </header>
 
   <p id="archive-banner" class="archive-banner" hidden>
@@ -34,6 +38,13 @@
     <section class="intro">
       <h2 id="intro-title"></h2>
       <p id="intro-text" class="muted"></p>
+      <p class="date-line">
+        <span id="date-text"></span>
+        <span class="other-days">
+          <button id="other-days-btn" type="button" class="link-btn">Other days</button>
+          <input id="date-picker" class="date-picker visually-hidden" type="date" aria-label="Puzzle date" tabindex="-1" />
+        </span>
+      </p>
     </section>
 
     <nav id="steps" class="steps" aria-label="Today's categories"></nav>
@@ -42,11 +53,11 @@
     <section id="page" class="card page"></section>
 
     <div class="actions">
-      <button id="back-btn" class="secondary">← Back</button>
-      <span id="progress" class="muted"></span>
-      <button id="next-btn">Next →</button>
-      <button id="submit-btn" hidden>Check</button>
-      <button id="results-btn" hidden>See results</button>
+      <button id="back-btn" class="btn btn-secondary">←<span class="wide-only"> Back</span></button>
+      <span id="progress" class="progress"></span>
+      <button id="next-btn" class="btn btn-lg">Next →</button>
+      <button id="submit-btn" class="btn btn-lg" hidden>Check</button>
+      <button id="results-btn" class="btn btn-lg" hidden>See results</button>
     </div>
     <p id="message" class="message" role="status" aria-live="polite"></p>
 
@@ -64,8 +75,8 @@
         <span class="dot miss"></span><span id="legend-miss"></span>
       </p>
       <div class="result-actions">
-        <button id="share-btn">Share result</button>
-        <button id="review-btn" class="secondary">Review rounds</button>
+        <button id="share-btn" class="btn btn-lg">Share result</button>
+        <button id="review-btn" class="btn btn-secondary btn-lg">Review rounds</button>
       </div>
       <p class="muted" id="next-puzzle">Next puzzle in <span id="countdown"></span></p>
     </section>
@@ -74,7 +85,7 @@
   <dialog id="stats-dialog">
     <h2 id="stats-title">Statistics</h2>
     <div id="stats-body"></div>
-    <form method="dialog"><button>Close</button></form>
+    <form method="dialog"><button class="btn">Close</button></form>
   </dialog>
 
   <script type="module" src="/src/main.js"></script>

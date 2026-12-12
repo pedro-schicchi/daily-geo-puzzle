@@ -9,7 +9,10 @@ import { newGame, moveCountry, checkRound, isValidState } from './game.js';
 import { newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition } from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
-import { renderChrome, renderClassic, renderSummary, showMessage, renderStats, startCountdown, CLASSIC_LEGEND } from './ui.js';
+import {
+  renderChrome, renderClassic, renderSummary, showMessage, renderStats, startCountdown, CLASSIC_LEGEND,
+  longDate, liveStreak, renderStreakChip, openDatePicker,
+} from './ui.js';
 import { renderHard, updateHardCell, HARD_LEGEND } from './ui-hard.js';
 import { makeSortable } from './sortable.js';
 import { shareClassic, shareHard, share } from './share.js';
@@ -24,6 +27,7 @@ const key = dateKey(date);
 const number = puzzleNumber(date);
 const todayKey = dateKey(new Date());
 const isToday = key === todayKey;
+const todayNumber = puzzleNumber(new Date());
 
 // If the URL asked for a date that isn't allowed (future, before launch, or nonsense),
 // rewrite the address bar to what's actually being played.
@@ -77,6 +81,7 @@ function draw() {
   result = current().render(state, current().countries, page);
   const done = state.status === 'done';
   const showResults = done && view === 'results';
+  document.body.dataset.view = showResults ? 'results' : 'rounds';
   // The results screen replaces the round pages; "Review rounds" brings them back.
   for (const id of ['steps', 'page']) document.getElementById(id).hidden = showResults;
   document.querySelector('.actions').hidden = showResults;
@@ -88,6 +93,7 @@ function draw() {
     counted: isToday,
     legend: current().legend,
   });
+  renderStreakChip(liveStreak(loadStats(mode), todayNumber), current().label);
 }
 
 function showView(next) {
@@ -133,6 +139,8 @@ const picker = document.getElementById('date-picker');
 picker.min = dateKey(LAUNCH_DATE);
 picker.max = todayKey;
 picker.value = key;
+document.getElementById('date-text').textContent = longDate(date);
+document.getElementById('other-days-btn').addEventListener('click', () => openDatePicker(picker));
 document.getElementById('archive-banner').hidden = isToday;
 document.getElementById('next-puzzle').hidden = !isToday;
 

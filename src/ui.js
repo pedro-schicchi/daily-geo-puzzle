@@ -38,6 +38,40 @@ export function renderChrome(mode, number, { title, intro }) {
   $('intro-text').textContent = intro;
 }
 
+/** "Saturday 12 December 2026": the puzzle's full date, for the date line. */
+export function longDate(date) {
+  const part = (options) => date.toLocaleDateString('en-GB', options);
+  return `${part({ weekday: 'long' })} ${date.getDate()} ${part({ month: 'long' })} ${date.getFullYear()}`;
+}
+
+/**
+ * The streak to show today: the saved one while it's still alive (played today or yesterday),
+ * otherwise 0. Saved stats only change when a game is recorded, so a missed day isn't in them yet.
+ */
+export function liveStreak(stats, todayNumber) {
+  return stats.lastPlayed != null && stats.lastPlayed >= todayNumber - 1 ? stats.streak : 0;
+}
+
+/** The gold streak chip in the top bar; hidden while there's no streak. */
+export function renderStreakChip(streak, modeLabel) {
+  const chip = $('streak-chip');
+  chip.hidden = streak < 1;
+  $('streak-count').textContent = String(streak);
+  chip.title = `${streak}-day ${modeLabel} streak`;
+  chip.setAttribute('aria-label', chip.title);
+}
+
+/** "Other days": opens the date input's own picker, or shows the input where that isn't supported. */
+export function openDatePicker(picker) {
+  try {
+    picker.showPicker();
+  } catch {
+    picker.classList.remove('visually-hidden');
+    picker.tabIndex = 0;
+    picker.focus();
+  }
+}
+
 /** "Population" heading for a page, with "1 of 3" and a hint line. */
 export function pageHeader(cat, page, pageCount, hint) {
   return el('header', { className: 'page-head' },
@@ -76,7 +110,7 @@ export function renderPager({ categories, page, state, current, canCheck, progre
     if (i === page) step.setAttribute('aria-current', 'step');
     if (locked) {
       const row = result.rows[cat.key];
-      step.classList.add(row.band);
+      step.classList.add('is-done', row.band);
       step.append(el('span', { className: 'step-score' }, `${row.points}/${row.max}`));
     }
     return step;

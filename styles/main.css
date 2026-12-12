@@ -371,38 +371,41 @@ main {
   .step-label { display: none; } /* numbers only; the page heading names the category */
 }
 
-/* ---------- Page ---------- */
-.page-head { margin-bottom: 0.75rem; }
-.page-head h3 { margin: 0.1rem 0 0.15rem; font-size: 1.2rem; }
-.page-head p { margin: 0; font-size: 0.85rem; }
-.page-count { font-size: 0.75rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+/* ---------- Round page: header, country label ---------- */
+.page-head { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
+.page-head h3 { font-size: var(--text-2xl); }
+.page-head .hint { color: var(--color-ink-muted); font-size: var(--text-sm); }
 .round-score {
-  margin: 0 0 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 10%, var(--card));
-  text-align: center;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
 }
-.round-score strong { font-size: 1.25rem; color: var(--accent); }
-.country-label { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-.country { display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
+.round-score strong { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-2xl); letter-spacing: var(--tracking-display); color: var(--color-ink); margin-right: var(--space-1); }
+.country-label { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.country { min-width: 0; display: flex; flex-direction: column; line-height: var(--leading-snug); }
+.country-name { font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.country small { font-size: var(--text-sm); color: var(--color-ink-muted); }
 .flag { flex: none; }
-.flag-emoji { font-size: 1.35rem; line-height: 1; }
-.flag-svg { width: 1.4rem; height: auto; border-radius: 2px; box-shadow: 0 0 0 1px var(--color-line); }
-.country small { font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+.flag-svg { width: var(--flag-width); height: var(--flag-height); object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px var(--color-line); }
+.flag-emoji { width: var(--flag-width); font-size: var(--flag-height); line-height: 1; text-align: center; }
 
 /* ---------- Classic: draggable list ---------- */
-.list-end { margin: 0.25rem 0; font-size: 0.75rem; color: var(--muted); text-align: center; }
-.rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.list-end { padding: 0 var(--space-2) var(--space-2); }
+.rank-list + .list-end { padding: var(--space-2) var(--space-2) 0; }
+.rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .rank-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card);
-  transition: transform 0.15s ease;
+  min-height: 60px;
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-thick) solid var(--color-line);
+  border-radius: var(--radius-md);
+  transition: transform var(--duration-base) var(--ease-standard), translate var(--duration-base) var(--ease-standard),
+    rotate var(--duration-base) var(--ease-standard), scale var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 .rank-item[data-draggable] {
   cursor: grab;
@@ -410,33 +413,41 @@ main {
   user-select: none;
   -webkit-user-select: none;
 }
-.rank-item[data-draggable]:hover { border-color: var(--accent); }
-.rank-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rank-item[data-draggable]:hover { border-color: var(--color-line-strong); }
+/* Lifted while dragged. sortable.js moves the row with an inline transform; the lift, tilt and
+   scale use the separate translate / rotate / scale properties so they add to it. */
 .rank-item.dragging {
-  transition: none; /* follow the pointer exactly */
+  transition: translate var(--duration-base) var(--ease-standard), rotate var(--duration-base) var(--ease-standard), scale var(--duration-base) var(--ease-standard);
   position: relative;
-  z-index: 1;
+  z-index: 2;
   cursor: grabbing;
-  border-color: var(--accent);
+  translate: 0 -6px;
+  rotate: -1.5deg;
+  scale: 1.02;
+  border-color: var(--color-accent);
   box-shadow: var(--shadow-raised);
 }
 .rank-num {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--card));
-  color: var(--accent);
-  font-weight: 700;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-md);
 }
-.grip { margin-left: auto; color: var(--muted); font-size: 1.2rem; line-height: 1; }
-.reveal { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-size: 0.8rem; text-align: right; }
-.reveal strong { font-size: 0.95rem; }
-.rank-item.great { border-color: var(--great); background: color-mix(in srgb, var(--great) 12%, var(--card)); }
-.rank-item.close { border-color: var(--close); background: color-mix(in srgb, var(--close) 12%, var(--card)); }
-.rank-item.miss  { border-color: var(--miss);  background: color-mix(in srgb, var(--miss) 10%, var(--card)); }
+.grip { width: var(--tap); height: var(--tap); display: grid; place-items: center; color: var(--color-ink-muted); border-radius: var(--radius-md); }
+.grip svg { width: 20px; height: 20px; }
+/* Checked: band border and soft fill; points over "Really #n"; the real value under the name. */
+.rank-item.revealed { padding-right: var(--space-3); }
+.rank-item.great { border-color: var(--color-great); background: var(--color-great-soft); }
+.rank-item.close { border-color: var(--color-close); background: var(--color-close-soft); }
+.rank-item.miss { border-color: var(--color-miss); background: var(--color-miss-soft); }
+.rank-item.revealed .country small { font-variant-numeric: tabular-nums; }
+.reveal { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; font-size: var(--text-sm); white-space: nowrap; }
+.points { font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); line-height: 1.1; }
+.great .points { color: var(--color-great); }
+.close .points { color: var(--color-close); }
+.miss .points { color: var(--color-miss); }
+
 
 /* ---------- Hard: a slider per country ---------- */
 .guess-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
@@ -580,7 +591,6 @@ main {
 .dot.great { background: var(--great); }
 .dot.close { background: var(--close); }
 .dot.miss  { background: var(--miss); }
-.muted { color: var(--muted); font-size: 0.9rem; }
 
 dialog {
   border: 1px solid var(--border);

@@ -75,17 +75,40 @@ export function openDatePicker(picker) {
 /** "Population" heading for a page, with "1 of 3" and a hint line. */
 export function pageHeader(cat, page, pageCount, hint) {
   return el('header', { className: 'page-head' },
-    el('span', { className: 'page-count' }, `${page + 1} of ${pageCount}`),
+    el('span', { className: 'page-count eyebrow' }, `${page + 1} of ${pageCount}`),
     el('h3', {}, cat.label),
-    el('p', { className: 'muted' }, hint));
+    el('p', { className: 'hint' }, hint));
 }
 
-/** Flag, then the country name with its capital underneath. */
-export function countryLabel(country) {
+/**
+ * Flag, then the country name with a second line underneath: its capital, or what the
+ * caller passes instead (a checked Classic row shows the real value there).
+ */
+export function countryLabel(country, below = country.capital) {
   return el('span', { className: 'country-label' },
     flagElement(country.iso2),
-    el('span', { className: 'country' }, country.name, country.capital ? el('small', {}, country.capital) : null));
+    el('span', { className: 'country' },
+      el('span', { className: 'country-name' }, country.name),
+      below ? el('small', {}, below) : null));
 }
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** Builds a small decorative SVG from [tag, attributes] pairs. */
+export function svgIcon(viewBox, parts, attrs = {}) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  for (const [name, value] of Object.entries({ viewBox, 'aria-hidden': 'true', ...attrs })) svg.setAttribute(name, value);
+  for (const [tag, partAttrs] of parts) {
+    const part = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(partAttrs)) part.setAttribute(name, value);
+    svg.append(part);
+  }
+  return svg;
+}
+
+/** The six-dot drag grip of a Classic row. */
+const gripIcon = () => svgIcon('0 0 20 20',
+  [[7, 5], [13, 5], [7, 10], [13, 10], [7, 15], [13, 15]].map(([cx, cy]) => ['circle', { cx, cy, r: 1.6 }]),
+  { fill: 'currentColor' });
 
 /** "Round 1: 7 / 12 points", shown on a page once its round is checked. */
 export function roundScore(row) {
@@ -157,24 +180,24 @@ export function renderClassic(state, countries, categories, page) {
 
   const items = orderOf(state, cat.key).map((countryIndex, position) => {
     const country = countries[countryIndex];
+    const cell = done ? result.rows[cat.key].cells[countryIndex] : null;
     const item = el('li', { className: 'rank-item' },
       el('span', { className: 'rank-num' }, String(position + 1)),
-      countryLabel(country));
+      // Checked: the real value takes the capital's place under the name.
+      countryLabel(country, done ? cat.format(country[cat.key]) : country.capital));
     item.dataset.position = position;
 
     if (done) {
-      const cell = result.rows[cat.key].cells[countryIndex];
-      item.classList.add(cell.band);
+      item.classList.add('revealed', cell.band);
       item.append(el('span', { className: 'reveal' },
-        el('strong', {}, `+${cell.points}`),
-        el('span', {}, `Really #${cell.rank}`),
-        el('span', { className: 'muted' }, cat.format(country[cat.key]))));
+        el('strong', { className: 'points' }, `+${cell.points}`),
+        el('span', {}, `Really #${cell.rank}`)));
     } else {
       item.tabIndex = 0;
       item.dataset.draggable = '';
       item.setAttribute('aria-label',
         `${country.name}, position ${position + 1} of ${countries.length}. Drag, or use the up and down arrow keys, to move.`);
-      item.append(el('span', { className: 'grip', ariaHidden: 'true' }, '⠿'));
+      item.append(el('span', { className: 'grip', ariaHidden: 'true' }, gripIcon()));
     }
     return item;
   });
@@ -182,9 +205,9 @@ export function renderClassic(state, countries, categories, page) {
   fill($('page'),
     pageHeader(cat, page, categories.length, done ? 'Your order, with the real ranks' : `${cat.hint}. Drag to reorder.`),
     done ? roundScore(result.rows[cat.key]) : null,
-    el('p', { className: 'list-end' }, '▲ Highest'),
+    el('p', { className: 'list-end eyebrow' }, '▲ Highest'),
     el('ol', { className: 'rank-list' }, ...items),
-    el('p', { className: 'list-end' }, '▼ Lowest'));
+    el('p', { className: 'list-end eyebrow' }, '▼ Lowest'));
 
   renderPager({
     categories, page, state, result,

@@ -31,10 +31,15 @@ let stopCurrent = () => {};
 /**
  * Plays the reveal on a freshly checked page. Returns a function that skips to the end.
  * page: the element holding the checked round (its rows carry --i, their order).
+ * onEnd({ interrupted }): called once the reveal is over: played out or skipped by a tap or
+ * key (interrupted: false), or cut short because the page is being redrawn (true).
  */
-export function playReveal(page) {
+export function playReveal(page, { onEnd = () => {} } = {}) {
   stopCurrent();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    onEnd({ interrupted: false });
+    return () => {};
+  }
 
   const counter = page.querySelector('.round-score .count');
   const target = Number(counter?.textContent ?? 0);
@@ -69,7 +74,7 @@ export function playReveal(page) {
     say.append(burst);
   }
 
-  const finish = () => {
+  const end = (interrupted) => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     if (counter) counter.textContent = String(target);
@@ -78,13 +83,15 @@ export function playReveal(page) {
     document.removeEventListener('pointerdown', finish, true);
     document.removeEventListener('keydown', finish, true);
     stopCurrent = () => {};
+    onEnd({ interrupted });
   };
+  const finish = () => end(false);
   const timer = setTimeout(finish, totalMs);
   // Any tap or key skips to the end. Capture phase, and nothing is prevented, so the tap
   // still does what it was for (pressing Next during the reveal moves on as usual).
   document.addEventListener('pointerdown', finish, true);
   document.addEventListener('keydown', finish, true);
-  stopCurrent = finish;
+  stopCurrent = () => end(true);
   return finish;
 }
 

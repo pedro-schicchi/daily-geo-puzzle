@@ -376,7 +376,8 @@ pageEl.addEventListener('focusin', (event) => {
   if (event.target.matches('input[type=text]')) event.target.select();
 });
 
-// Check: locks the current round and shows its score. The last round finishes the game.
+// Check: locks the current round and shows its score. The last round finishes the game: it
+// stays on screen while its reveal plays out, then "See results" appears and takes focus.
 document.getElementById('submit-btn').addEventListener('click', () => {
   const cat = categories[page];
   update(current().check(state, cat.key, current().countries));
@@ -385,8 +386,16 @@ document.getElementById('submit-btn').addEventListener('click', () => {
     startCountdown(msUntilTomorrow);
   }
   if (state.status === 'done') {
-    showView('results'); // the last round: on to the results screen
-    document.getElementById('review-btn').focus({ preventScroll: true });
+    draw();
+    const resultsBtn = document.getElementById('results-btn');
+    resultsBtn.hidden = true; // until the reveal is over
+    playReveal(pageEl, {
+      onEnd: ({ interrupted }) => {
+        if (view !== 'rounds') return; // already left for results or home
+        resultsBtn.hidden = false;
+        if (!interrupted) resultsBtn.focus({ preventScroll: true });
+      },
+    });
   } else {
     draw();
     document.getElementById('next-btn').focus();
@@ -405,7 +414,10 @@ document.getElementById('other-mode-btn').addEventListener('click', (event) => {
   window.scrollTo({ top: 0 });
   document.querySelector('.mode-tabs [aria-selected="true"]').focus();
 });
-document.getElementById('results-btn').addEventListener('click', () => showView('results'));
+document.getElementById('results-btn').addEventListener('click', () => {
+  showView('results');
+  document.getElementById('review-btn').focus({ preventScroll: true });
+});
 
 document.getElementById('share-btn').addEventListener('click', async () => {
   showMessage(await share(current().shareText(result)));

@@ -1,6 +1,6 @@
 # Daily Geo: design spec
 
-Status: draft for review, 12 December 2026. The mockups are in [mockups/](mockups/); open [mockups/index.html](mockups/index.html) to see every screen at 375px and 1280px, in light and dark.
+Status: Approved, 12 December 2026. The mockups are in [mockups/](mockups/); open [mockups/index.html](mockups/index.html) to see every screen at 375px and 1280px, in light and dark.
 
 This adapts the original design brief (it lives in the project chat, not in this repo) to the decisions made on 12 December 2026:
 

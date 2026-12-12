@@ -5,7 +5,7 @@ import { CATEGORIES } from './categories.js';
 import {
   getPlayDate, dateKey, parseDateKey, resolvePlayDate, puzzleNumber, pickPuzzle, msUntilTomorrow, LAUNCH_DATE,
 } from './daily.js';
-import { newGame, moveCountry, checkRound, isValidState, maxScore } from './game.js';
+import { newGame, moveCountry, checkRound, isValidState, maxScore, POINTS_BY_DISTANCE } from './game.js';
 import {
   newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition, MAX_CELL_POINTS,
 } from './hard.js';
@@ -21,6 +21,7 @@ import { roundAnnouncement, goatImage } from './goat.js';
 import { renderHome, startHomeCountdown, modeCardStatus } from './ui-home.js';
 import { rulesHtml } from './rules.js';
 import { renderSummary } from './ui-results.js';
+import { renderAside } from './ui-aside.js';
 import { makeSortable } from './sortable.js';
 import { shareClassic, shareHard, share } from './share.js';
 
@@ -54,6 +55,7 @@ const MODES = {
     label: 'Classic',
     title: 'Put them in order',
     max: maxScore(CATEGORIES_PER_DAY, PER_DAY),
+    asideNote: `Right spot ${POINTS_BY_DISTANCE[0]} pts · one off ${POINTS_BY_DISTANCE[1]} pt · up to ${maxScore(CATEGORIES_PER_DAY, PER_DAY)} today`,
     countries: puzzle.classic,
     fresh: () => newGame(categories, PER_DAY),
     isValid: (s) => isValidState(s, categories, PER_DAY),
@@ -67,6 +69,7 @@ const MODES = {
     label: 'Hard',
     title: 'Guess the real numbers',
     max: CATEGORIES_PER_DAY * PER_DAY * MAX_CELL_POINTS,
+    asideNote: `Up to ${MAX_CELL_POINTS} per country, ${CATEGORIES_PER_DAY * PER_DAY * MAX_CELL_POINTS} today`,
     countries: puzzle.hard,
     fresh: () => newHardGame(categories, PER_DAY),
     isValid: (s) => isValidHardState(s, categories, PER_DAY),
@@ -96,12 +99,16 @@ function draw() {
   document.body.dataset.view = showHome ? 'home' : showResults ? 'results' : 'rounds';
   document.getElementById('home').hidden = !showHome;
   document.getElementById('home-btn').hidden = showHome;
-  document.querySelector('.mode-tabs').hidden = showHome || showResults;
   // The results screen replaces the round pages; "Review rounds" brings them back.
-  for (const id of ['steps', 'page']) document.getElementById(id).hidden = showHome || showResults;
-  document.querySelector('.actions').hidden = showHome || showResults;
+  document.getElementById('play').hidden = showHome || showResults;
   document.getElementById('results-btn').hidden = !done || showResults;
   if (showHome) renderHome({ number, categories, modes: homeModes() });
+  else if (!showResults) {
+    renderAside({
+      modeKey: mode, modeLabel: current().label, legend: current().legend, scoringNote: current().asideNote,
+      categories, page, state, result, countries: current().countries,
+    });
+  }
   renderSummary({
     done: showResults, result, categories,
     stats: done ? loadStats(mode) : null,
@@ -213,6 +220,9 @@ document.getElementById('sheet-rules').innerHTML = rules;
 const rulesDialog = document.getElementById('rules-dialog');
 const openRules = () => rulesDialog.showModal();
 document.getElementById('help-btn').addEventListener('click', openRules);
+document.getElementById('aside').addEventListener('click', (event) => {
+  if (event.target.closest('#aside-help')) openRules();
+});
 // A click on the scrim (outside the sheet) closes it, like Esc.
 rulesDialog.addEventListener('click', (event) => {
   const box = rulesDialog.getBoundingClientRect();

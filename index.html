@@ -64,22 +64,32 @@
       </section>
     </div>
 
-    <nav class="mode-tabs" role="tablist" aria-label="Game mode">
-      <button role="tab" data-mode-tab="classic" aria-selected="true">Classic</button>
-      <button role="tab" data-mode-tab="hard" aria-selected="false">Hard</button>
-    </nav>
+    <!-- The round pages. From 960px an aside sits beside them (ui-aside.js). -->
+    <div id="play" class="layout-round">
+      <div class="round-main">
+        <nav class="mode-tabs" role="tablist" aria-label="Game mode">
+          <button role="tab" data-mode-tab="classic" aria-selected="true">Classic</button>
+          <button role="tab" data-mode-tab="hard" aria-selected="false">Hard</button>
+        </nav>
 
-    <nav id="steps" class="steps" aria-label="Today's categories"></nav>
+        <nav id="steps" class="steps" aria-label="Today's categories"></nav>
 
-    <!-- One category per page: the current mode draws it (ui.js / ui-hard.js). -->
-    <section id="page" class="card page"></section>
+        <!-- The round card: on phones the page is the card and the actions stick to the bottom;
+             on desktop the actions sit inside the card. -->
+        <div class="round">
+          <!-- One category per page: the current mode draws it (ui.js / ui-hard.js). -->
+          <section id="page" class="card page"></section>
 
-    <div class="actions">
-      <button id="back-btn" class="btn btn-secondary">←<span class="wide-only"> Back</span></button>
-      <span id="progress" class="progress"></span>
-      <button id="next-btn" class="btn btn-lg">Next →</button>
-      <button id="submit-btn" class="btn btn-lg" hidden>Check</button>
-      <button id="results-btn" class="btn btn-lg" hidden>See results</button>
+          <div class="actions">
+            <button id="back-btn" class="btn btn-secondary">←<span class="wide-only"> Back</span></button>
+            <span id="progress" class="progress"></span>
+            <button id="next-btn" class="btn btn-lg">Next →</button>
+            <button id="submit-btn" class="btn btn-lg" hidden>Check</button>
+            <button id="results-btn" class="btn btn-lg" hidden>See results</button>
+          </div>
+        </div>
+      </div>
+      <aside id="aside" class="aside" aria-label="Today"></aside>
     </div>
     <p id="message" class="message" role="status" aria-live="polite"></p>
 

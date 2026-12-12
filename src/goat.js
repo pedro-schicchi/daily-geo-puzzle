@@ -64,6 +64,14 @@ export function roundLine(mood, spotOn) {
   return names ? `Lost in the fog, but ${names} spot on.` : 'Lost in the fog. Happens to every goat.';
 }
 
+/** What Topo muses beside a round that isn't checked yet (the desktop aside). */
+export function thinkingLine(modeKey, countries) {
+  const [a, b] = countries.map((c) => c.name);
+  return modeKey === 'classic'
+    ? `${a} or ${b} on top? I always mix those two up.`
+    : `Not sure about ${b}? Trust your gut: close still scores.`;
+}
+
 /** The #message announcement after a check: "Round 1: 22 of 40. Malaysia spot on." */
 export function roundAnnouncement(roundIndex, row, spotOn) {
   const names = listNames(spotOn);

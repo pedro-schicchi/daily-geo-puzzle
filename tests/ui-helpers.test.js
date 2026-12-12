@@ -46,3 +46,27 @@ describe('revealPositions', () => {
     expect(p['--gap-from']).toBe(p['--gap-to']);
   });
 });
+
+import { pointsTable } from '../src/ui-aside.js';
+import { thinkingLine } from '../src/goat.js';
+
+describe('pointsTable (desktop aside)', () => {
+  it('shows a percent category\'s tiers, the last one as a note', () => {
+    const t = pointsTable({ key: 'population' });
+    expect(t.head).toBe('Within');
+    expect(t.cells).toEqual([['2%', 10], ['5%', 9], ['10%', 8], ['20%', 6], ['35%', 4], ['60%', 2]]);
+    expect(t.note).toBe('Within 100%: 1 point. Untouched sliders count as the middle.');
+  });
+  it('uses the category\'s own measure', () => {
+    expect(pointsTable({ key: 'forestCover', scoring: { measure: 'points' } }).note).toMatch(/^Within 25 points: 1 point\./);
+    expect(pointsTable({ key: 'lifeExpectancy', scoring: { measure: 'years' } }).cells[0]).toEqual(['0.5', 10]);
+  });
+});
+
+describe('thinkingLine', () => {
+  const countries = [{ name: 'Nigeria' }, { name: 'Brazil' }, { name: 'Japan' }];
+  it('muses about the day\'s countries', () => {
+    expect(thinkingLine('classic', countries)).toBe('Nigeria or Brazil on top? I always mix those two up.');
+    expect(thinkingLine('hard', countries)).toBe('Not sure about Brazil? Trust your gut: close still scores.');
+  });
+});

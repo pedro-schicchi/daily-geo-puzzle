@@ -29,14 +29,12 @@ export function fill(node, ...children) {
   return node;
 }
 
-/** Header, mode tabs and intro text for the current mode. */
-export function renderChrome(mode, number, { title, intro }) {
+/** Header and mode tabs for the current mode. */
+export function renderChrome(mode, number) {
   $('puzzle-label').textContent = `#${number}`;
   document.querySelectorAll('[data-mode-tab]').forEach((tab) => {
     tab.setAttribute('aria-selected', String(tab.dataset.modeTab === mode));
   });
-  $('intro-title').textContent = title;
-  $('intro-text').textContent = intro;
 }
 
 /** "Saturday 12 December 2026": the puzzle's full date, for the date line. */

@@ -5,8 +5,10 @@ import { CATEGORIES } from './categories.js';
 import {
   getPlayDate, dateKey, parseDateKey, resolvePlayDate, puzzleNumber, pickPuzzle, msUntilTomorrow, LAUNCH_DATE,
 } from './daily.js';
-import { newGame, moveCountry, checkRound, isValidState } from './game.js';
-import { newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition } from './hard.js';
+import { newGame, moveCountry, checkRound, isValidState, maxScore } from './game.js';
+import {
+  newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition, MAX_CELL_POINTS,
+} from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
 import {
@@ -15,7 +17,9 @@ import {
 } from './ui.js';
 import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn } from './ui-hard.js';
 import { playReveal, stopReveal } from './reveal.js';
-import { roundAnnouncement } from './goat.js';
+import { roundAnnouncement, goatImage } from './goat.js';
+import { renderHome, startHomeCountdown, modeCardStatus } from './ui-home.js';
+import { rulesHtml } from './rules.js';
 import { makeSortable } from './sortable.js';
 import { shareClassic, shareHard, share } from './share.js';
 
@@ -48,7 +52,7 @@ const MODES = {
   classic: {
     label: 'Classic',
     title: 'Put them in order',
-    intro: `${CATEGORIES_PER_DAY} rounds. Drag the countries into order, highest at the top, then check. Right spot = 3 pts, one off = 1 pt.`,
+    max: maxScore(CATEGORIES_PER_DAY, PER_DAY),
     countries: puzzle.classic,
     fresh: () => newGame(categories, PER_DAY),
     isValid: (s) => isValidState(s, categories, PER_DAY),
@@ -61,7 +65,7 @@ const MODES = {
   hard: {
     label: 'Hard',
     title: 'Guess the real numbers',
-    intro: `${CATEGORIES_PER_DAY} rounds. Drag each country's slider or type your guess, then check. The closer, the more points: up to 10 each.`,
+    max: CATEGORIES_PER_DAY * PER_DAY * MAX_CELL_POINTS,
     countries: puzzle.hard,
     fresh: () => newHardGame(categories, PER_DAY),
     isValid: (s) => isValidHardState(s, categories, PER_DAY),
@@ -77,7 +81,8 @@ let mode;
 let state;
 let result;
 let page = 0; // which round's page is showing; not saved (a visit resumes at the next unchecked round)
-// 'rounds' (the round pages) or 'results' (the results screen, once the game is done).
+// 'home' (in front of the game), 'rounds' (the round pages) or 'results' (the results
+// screen, once the game is done).
 let view = 'rounds';
 const current = () => MODES[mode];
 
@@ -85,12 +90,17 @@ function draw() {
   stopReveal();
   result = current().render(state, current().countries, page);
   const done = state.status === 'done';
-  const showResults = done && view === 'results';
-  document.body.dataset.view = showResults ? 'results' : 'rounds';
+  const showHome = view === 'home';
+  const showResults = !showHome && done && view === 'results';
+  document.body.dataset.view = showHome ? 'home' : showResults ? 'results' : 'rounds';
+  document.getElementById('home').hidden = !showHome;
+  document.getElementById('home-btn').hidden = showHome;
+  document.querySelector('.mode-tabs').hidden = showHome;
   // The results screen replaces the round pages; "Review rounds" brings them back.
-  for (const id of ['steps', 'page']) document.getElementById(id).hidden = showResults;
-  document.querySelector('.actions').hidden = showResults;
+  for (const id of ['steps', 'page']) document.getElementById(id).hidden = showHome || showResults;
+  document.querySelector('.actions').hidden = showHome || showResults;
   document.getElementById('results-btn').hidden = !done || showResults;
+  if (showHome) renderHome({ number, categories, modes: homeModes() });
   renderSummary({
     done: showResults, result, categories,
     stats: done ? loadStats(mode) : null,
@@ -101,6 +111,19 @@ function draw() {
   renderStreakChip(liveStreak(loadStats(mode), todayNumber), current().label);
 }
 
+/** Each mode's card on the home screen, from its saved game. */
+function homeModes() {
+  return Object.entries(MODES).map(([key_, m]) => {
+    const saved = key_ === mode ? state : loadProgress(key, key_);
+    const game = m.isValid(saved) ? saved : null;
+    const round = game ? currentRound(game, categories) + 1 : 1;
+    return {
+      key: key_, label: m.label, max: m.max, score: game?.score,
+      ...modeCardStatus(game, { title: m.title, max: m.max, round, rounds: categories.length }),
+    };
+  });
+}
+
 function showView(next) {
   view = next;
   if (view === 'rounds') page = 0;
@@ -109,15 +132,16 @@ function showView(next) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function switchMode(next) {
+/** Opens a mode: its next unchecked round, or its results once done. { home } stays on home. */
+function switchMode(next, { home = false } = {}) {
   mode = MODES[next] ? next : 'classic';
   saveSetting('mode', mode);
   const saved = loadProgress(key, mode);
   state = current().isValid(saved) ? saved : current().fresh();
   // Pick up where the player left off; a finished game opens on its results.
   page = state.status === 'done' ? 0 : currentRound(state, categories);
-  view = state.status === 'done' ? 'results' : 'rounds';
-  renderChrome(mode, number, current());
+  view = home ? 'home' : state.status === 'done' ? 'results' : 'rounds';
+  renderChrome(mode, number);
   draw();
   showMessage('');
   if (state.status === 'done' && isToday) startCountdown(msUntilTomorrow);
@@ -148,6 +172,8 @@ document.getElementById('date-text').textContent = longDate(date);
 document.getElementById('other-days-btn').addEventListener('click', () => openDatePicker(picker));
 document.getElementById('archive-banner').hidden = isToday;
 document.getElementById('next-puzzle').hidden = !isToday;
+document.getElementById('home-next').hidden = !isToday;
+if (isToday) startHomeCountdown(msUntilTomorrow);
 
 picker.addEventListener('change', () => {
   // Some mobile browsers ignore min/max on date inputs, so limit the date here too.
@@ -163,7 +189,47 @@ picker.addEventListener('change', () => {
   location.assign(url);
 });
 
-switchMode(params.get('mode') ?? loadSetting('mode', 'classic'));
+// ---------- Home and How to play ----------
+
+document.getElementById('hero-goat').replaceWith(goatImage('hello', { size: 'lg', alt: "Topo the goat, in an explorer's hat, says hi" }));
+document.getElementById('sheet-goat').replaceWith(goatImage('thinking', { size: 'sm' }));
+// The same rules text on the home screen and in the How to play dialog.
+const rules = rulesHtml({ countries: PER_DAY, rounds: CATEGORIES_PER_DAY });
+document.getElementById('home-rules').innerHTML = rules;
+document.getElementById('sheet-rules').innerHTML = rules;
+
+const rulesDialog = document.getElementById('rules-dialog');
+const openRules = () => rulesDialog.showModal();
+document.getElementById('help-btn').addEventListener('click', openRules);
+// A click on the scrim (outside the sheet) closes it, like Esc.
+rulesDialog.addEventListener('click', (event) => {
+  const box = rulesDialog.getBoundingClientRect();
+  const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+  if (!inside) rulesDialog.close();
+});
+
+// Home sits in front of the game; a ?mode= link still opens that mode straight away.
+switchMode(params.get('mode') ?? loadSetting('mode', 'classic'), { home: !params.has('mode') });
+
+// First visit: show the rules once.
+if (!loadSetting('seenRules', false)) {
+  saveSetting('seenRules', true);
+  openRules();
+}
+
+// Play / Results on a mode card opens that mode exactly as the tabs do.
+document.getElementById('mode-cards').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-play]');
+  if (!button) return;
+  switchMode(button.dataset.play);
+  window.scrollTo({ top: 0 });
+  document.querySelector('.mode-tabs [aria-selected="true"]').focus();
+});
+
+document.getElementById('home-btn').addEventListener('click', () => {
+  showView('home');
+  document.getElementById('hero-title').focus({ preventScroll: true });
+});
 
 // ---------- Events ----------
 

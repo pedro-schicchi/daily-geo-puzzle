@@ -312,8 +312,6 @@ main {
   gap: var(--space-4);
 }
 
-.intro h2 { font-size: var(--text-xl); margin-bottom: var(--space-1); }
-.intro .muted { font-size: var(--text-sm); }
 .date-line { margin-top: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 .other-days { position: relative; margin-left: var(--space-2); }
 .date-picker { left: 0; top: 100%; }
@@ -646,6 +644,89 @@ main {
 }
 
 
+/* ---------- Home ---------- */
+.home { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+/* Topographic texture: concentric contour rings, behind heroes only (never behind body text). */
+.topo {
+  background-color: var(--color-paper);
+  background-image:
+    repeating-radial-gradient(ellipse at 85% 0%, transparent 0 18px, var(--color-paper-deep) 18px 20px),
+    repeating-radial-gradient(ellipse at 0% 100%, transparent 0 22px, var(--color-paper-deep) 22px 24px);
+}
+.hero { display: flow-root; padding: var(--space-5) var(--space-4); border: var(--border-thin) solid var(--color-line); border-radius: var(--radius-xl); overflow: hidden; }
+.hero h1 { font-size: var(--text-3xl); }
+.hero h1:focus { box-shadow: none; }
+.hero .goat { float: right; width: 112px; height: 112px; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) var(--space-2) var(--space-2); shape-outside: circle(50%); }
+.hero .date-line { margin-top: var(--space-2); font-size: var(--text-md); }
+.home-left { display: grid; gap: var(--space-4); align-content: start; }
+.today-cats { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.modes { display: grid; gap: var(--space-3); }
+.mode-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center; }
+.mode-card h2 { font-size: var(--text-xl); }
+.mode-card .btn { grid-row: 1 / span 2; grid-column: 2; }
+.mode-card .status { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; font-size: var(--text-sm); color: var(--color-ink-muted); }
+.mode-card .status svg { margin-right: var(--space-1); }
+.mode-card.is-done { background: var(--color-surface-sunken); box-shadow: none; }
+.done-disc { fill: var(--color-great); }
+.done-tick { fill: none; stroke: var(--color-surface); stroke-width: 2; stroke-linecap: round; }
+.done-score { font-family: var(--font-display); font-weight: var(--weight-display); color: var(--color-ink); }
+.home-next { text-align: center; font-size: var(--text-sm); }
+.home-next .num { font-weight: var(--weight-semibold); color: var(--color-ink); }
+.rules-card h2 { font-size: var(--text-2xl); margin-bottom: var(--space-1); }
+.credits { text-align: center; font-size: var(--text-xs); color: var(--color-ink-muted); padding: var(--space-6) var(--space-4); }
+body:not([data-view="home"]) .credits { display: none; }
+
+/* ---------- Rules text (home card and How to play sheet) ---------- */
+.rules h3 { font-size: var(--text-xl); margin: var(--space-5) 0 var(--space-2); }
+.rules p + p { margin-top: var(--space-2); }
+.rules ol, .rules ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.rules kbd { font: var(--weight-bold) var(--text-xs) / 1 var(--font-figure); padding: 3px 6px; border-radius: var(--radius-sm); border: var(--border-thin) solid var(--color-line-strong); background: var(--color-surface-sunken); }
+.rules .num { font-weight: var(--weight-bold); }
+.rules-note { margin-top: var(--space-3); }
+.table-scroll { overflow-x: auto; }
+.score-table { width: 100%; border-collapse: collapse; margin-top: var(--space-3); font-size: var(--text-sm); }
+.score-table th, .score-table td { padding: var(--space-2); text-align: center; border-bottom: var(--border-thin) solid var(--color-line); }
+.score-table th:first-child, .score-table td:first-child { text-align: left; }
+.score-table thead th { font-size: var(--text-xs); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-ink-muted); }
+.score-table td.pts { font-family: var(--font-display); font-weight: var(--weight-display); }
+.score-table td.pts.great { color: var(--color-great); }
+.score-table td.pts.close { color: var(--color-close); }
+.score-table td.pts.miss { color: var(--color-miss); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); color: var(--color-ink-muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: var(--space-1); vertical-align: -1px; }
+.legend i.great { background: var(--color-great); }
+.legend i.close { background: var(--color-close); }
+.legend i.miss { background: var(--color-miss); }
+
+/* ---------- How to play sheet: bottom sheet on phones, centred dialog from 720px ---------- */
+dialog.sheet {
+  position: fixed; inset: auto 0 0 0;
+  width: 100%; max-width: none; max-height: 88vh; margin: 0;
+  overflow: auto; overscroll-behavior: contain;
+  padding: var(--space-2) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+  border: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-surface); color: var(--color-ink);
+  box-shadow: var(--shadow-sheet);
+}
+dialog.sheet[open] { animation: sheet-in var(--duration-slow) var(--ease-out) both; }
+dialog.sheet::backdrop { background: var(--color-scrim); }
+.sheet-grabber { width: 40px; height: 5px; border-radius: var(--radius-pill); background: var(--color-line-strong); margin: 0 auto var(--space-3); }
+.sheet-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.sheet-head h2 { flex: 1; font-size: var(--text-2xl); }
+.sheet-done { margin-top: var(--space-5); }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (min-width: 720px) {
+  dialog.sheet {
+    inset: 0; margin: auto;
+    width: min(640px, 92vw); height: fit-content; max-height: 84vh;
+    padding: var(--space-5) var(--space-6) var(--space-6);
+    border-radius: var(--radius-xl);
+  }
+  dialog.sheet[open] { animation-name: dialog-in; }
+  .sheet-grabber { display: none; }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(1.5%) scale(0.97); } to { opacity: 1; transform: none; } }
+}
+
 /* ---------- Action bar: Back, progress, primary ---------- */
 .actions { display: flex; align-items: center; gap: var(--space-3); }
 .actions .progress { flex: 1; min-width: 0; text-align: center; font-size: var(--text-sm); color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
@@ -675,7 +756,6 @@ main {
 .round-list { list-style: none; margin: 0.75rem auto; padding: 0; max-width: 22rem; text-align: left; }
 .round-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
 .summary-heading { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
-.legend { font-size: 0.8rem; color: var(--muted); }
 .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin: 0 0.25rem 0 0.6rem; vertical-align: -1px; }
 .dot.great { background: var(--great); }
 .dot.close { background: var(--close); }

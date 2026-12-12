@@ -8,6 +8,7 @@ import {
 import { newGame, moveCountry, checkRound, isValidState, maxScore, POINTS_BY_DISTANCE } from './game.js';
 import {
   newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition, MAX_CELL_POINTS,
+  openHint, usedHints,
 } from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
@@ -79,7 +80,7 @@ const MODES = {
     check: (s, key, c) => checkHardRound(s, key, c, categories),
     legend: HARD_LEGEND,
     spotOn: (r, cat) => hardSpotOn(r, cat, puzzle.hard),
-    shareText: (r) => shareHard(number, r, categories),
+    shareText: (r) => shareHard(number, r, categories, undefined, { hints: usedHints(state) }),
   },
 };
 
@@ -333,9 +334,23 @@ pageEl.addEventListener('change', (event) => {
   if (guess && !guess.clamped) {
     const line = document.getElementById(box.getAttribute('aria-describedby'));
     tipTimer = setTimeout(() => {
-      if (line?.isConnected && line.textContent) showMessage(line.textContent);
+      // Only an opened tip is read out (a closed one is just the range and a button).
+      if (line?.isConnected && line.querySelector('b')) showMessage(line.textContent);
     }, 500);
   }
+});
+
+// Hard: Compare opens that row's tip, which then stays open (saved; marked in the share text).
+pageEl.addEventListener('click', (event) => {
+  const button = event.target.closest('button.tip-toggle');
+  if (!button || mode !== 'hard') return;
+  update(openHint(state, button.dataset.key, Number(button.dataset.index)));
+  const row = button.closest('.guess-row');
+  const slider = row.querySelector('input[type=range]');
+  updateHardCell(slider, state, categories, current().countries, page);
+  // The button is gone: focus moves to the row's slider, and the tip is read out once.
+  slider.focus();
+  showMessage(row.querySelector('.tip').textContent);
 });
 
 // Typing again cancels a tip announcement still waiting.

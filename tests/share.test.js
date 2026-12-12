@@ -22,4 +22,11 @@ describe('share grid', () => {
     const far = scoreBoard(board, [pop], { pop: [4, 3, 2, 1] }); // 3, 0, 0, 3 off
     expect(shareClassic(3, far, [pop], 'u')).toBe('Daily Geo #3: 6/12\n🟥🟩🟩🟥\nu');
   });
+
+  it('marks a Hard day where any comparison tip was opened with 💡 after the score', () => {
+    const guesses = { pop: [105, 120, 135, 150].map((v) => toPosition(pop, v)) };
+    const result = scoreHard(countries, [pop], guesses);
+    expect(shareHard(7, result, [pop], 'u', { hints: true })).toBe('Daily Geo #7 (Hard): 21/40 💡\n🟩🟨🟨🟥\nu');
+    expect(shareHard(7, result, [pop], 'u', { hints: false })).toBe('Daily Geo #7 (Hard): 21/40\n🟩🟨🟨🟥\nu');
+  });
 });

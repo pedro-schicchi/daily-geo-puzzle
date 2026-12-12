@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   SLIDER_STEPS, DEFAULT_TIERS, toValue, toPosition, pointsForError, guessError, scoreGuess,
   newHardGame, setGuess, filledCount, isComplete, isValidHardState, scoreHard, checkHardRound, band, parseGuess, readGuess,
+  openHint, isHintOpen, usedHints,
 } from '../src/hard.js';
 import { CATEGORIES } from '../src/categories.js';
 import { COUNTRIES } from '../data/countries.js';
@@ -291,5 +292,40 @@ describe('readGuess (commas, suffixes and clamping)', () => {
   it('rejects "abc"', () => {
     expect(readGuess(cat('gdp'), 'abc')).toBeNull();
     expect(parseGuess(cat('gdp'), 'abc')).toBeNull();
+  });
+});
+
+describe('comparison tips (hints)', () => {
+  it('loads old saves without a hints field', () => {
+    const old = newHardGame(cats, 2);
+    delete old.hints;
+    expect(isValidHardState(old, cats, 2)).toBe(true);
+    expect(usedHints(old)).toBe(false);
+  });
+
+  it('remembers which rows had their tip opened, and keeps them through a save', () => {
+    let s = openHint(newHardGame(cats, 2), 'pop', 1);
+    s = openHint(s, 'pop', 1); // opening twice changes nothing
+    expect(s.hints).toEqual(['pop:1']);
+    const saved = JSON.parse(JSON.stringify(s));
+    expect(isValidHardState(saved, cats, 2)).toBe(true);
+    expect(isHintOpen(saved, 'pop', 1)).toBe(true);
+    expect(isHintOpen(saved, 'pop', 0)).toBe(false);
+    expect(usedHints(saved)).toBe(true);
+  });
+
+  it('rejects corrupt hints', () => {
+    for (const hints of ['pop:1', [3], ['gdp:0'], ['pop:2'], ['pop:x']]) {
+      expect(isValidHardState({ ...newHardGame(cats, 2), hints }, cats, 2)).toBe(false);
+    }
+  });
+
+  it('does not open tips in a checked round, and never changes the score', () => {
+    let s = newHardGame(cats, 2);
+    s = setGuess(setGuess(s, 'pop', 0, 500), 'pop', 1, 600);
+    const plain = checkHardRound(s, 'pop', countries, cats);
+    const hinted = checkHardRound(openHint(s, 'pop', 0), 'pop', countries, cats);
+    expect(hinted.score).toBe(plain.score);
+    expect(openHint(plain, 'pop', 1)).toBe(plain);
   });
 });

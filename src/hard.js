@@ -265,6 +265,28 @@ export function setGuess(state, key, countryIndex, position) {
   return { ...state, guesses: { ...state.guesses, [key]: row } };
 }
 
+// ---------- Comparison tips (display only) ----------
+// A row's tip stays hidden until the player opens it. Opened rows are saved as "key:index"
+// in an optional `hints` list (older saves have none). Never scored; the share text marks a
+// day where any tip was opened.
+
+const hintId = (key, countryIndex) => `${key}:${countryIndex}`;
+
+/** Opens one row's tip. Only while that round is still being played. */
+export function openHint(state, key, countryIndex) {
+  if (state.status !== 'playing' || isLocked(state, key) || isHintOpen(state, key, countryIndex)) return state;
+  return { ...state, hints: [...(state.hints ?? []), hintId(key, countryIndex)] };
+}
+
+export function isHintOpen(state, key, countryIndex) {
+  return (state.hints ?? []).includes(hintId(key, countryIndex));
+}
+
+/** True when any tip was opened in this game. */
+export function usedHints(state) {
+  return (state.hints ?? []).length > 0;
+}
+
 export function filledCount(state) {
   return Object.values(state.guesses).flat().filter((g) => g != null).length;
 }
@@ -290,7 +312,13 @@ export function isValidHardState(state, categories, countryCount) {
     categories.every(({ key }) =>
       Array.isArray(state.guesses[key]) &&
       state.guesses[key].length === countryCount &&
-      state.guesses[key].every(validPosition))
+      state.guesses[key].every(validPosition)) &&
+    // Optional: saves from before comparison tips have no `hints`.
+    (state.hints === undefined || (Array.isArray(state.hints) && state.hints.every((h) => {
+      const [key, index] = String(h).split(':');
+      return typeof h === 'string' && categories.some((c) => c.key === key) &&
+        /^\d+$/.test(index) && Number(index) < countryCount;
+    })))
   );
 }
 

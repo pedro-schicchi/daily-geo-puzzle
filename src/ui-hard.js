@@ -1,12 +1,31 @@
 // Hard mode page: one category per page, the day's countries down the page, each with a
 // slider and a box to type the guess into.
 
-import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore } from './ui.js';
-import { SLIDER_STEPS, MAX_CELL_POINTS, BANDS, toValue, isRoundComplete, scoreHard } from './hard.js';
+import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore, svgIcon } from './ui.js';
+import { SLIDER_STEPS, MAX_CELL_POINTS, BANDS, toValue, isRoundComplete, scoreHard, isHintOpen } from './hard.js';
 import { goatImage } from './goat.js';
 import { isLocked, currentRound } from './rounds.js';
+import { tipAnchor, tipParts } from './tips.js';
 
 const MIDDLE = SLIDER_STEPS / 2;
+
+// Comparison tips: the countries they may compare with, and today's countries, which they
+// never may (set once by main.js).
+let tipPool = [];
+let tipExclude = [];
+const anchorCache = new Map(); // category key -> today's anchor (or null)
+
+/** pool: every country; exclude: iso2 of today's Classic and Hard countries. */
+export function setTipContext(pool, exclude) {
+  tipPool = pool;
+  tipExclude = exclude;
+  anchorCache.clear();
+}
+
+function anchorFor(cat) {
+  if (!anchorCache.has(cat.key)) anchorCache.set(cat.key, tipAnchor(cat, tipPool, tipExclude));
+  return anchorCache.get(cat.key);
+}
 
 export function renderHard(state, countries, categories, page) {
   const result = scoreHard(countries, categories, state.guesses);
@@ -49,13 +68,20 @@ export function renderHard(state, countries, categories, page) {
     box.dataset.key = cat.key;
     box.dataset.index = i;
     box.setAttribute('aria-label', `${cat.label}: type a guess for ${country.name}`);
+    // The tip line: the slider's range and a Compare button, then (once opened) what the
+    // guess compares with. It describes both inputs, but isn't live: main.js announces it.
+    const tip = el('p', { className: 'tip', id: `tip-${cat.key}-${i}` });
+    tip.dataset.key = cat.key;
+    tip.dataset.index = i;
+    tip.dataset.country = country.name;
+    slider.setAttribute('aria-describedby', tip.id);
+    box.setAttribute('aria-describedby', tip.id);
     const row = el('li', { className: 'guess-row' },
       countryLabel(country),
       el('div', { className: 'value-field' }, box),
       track,
-      // Reserved for comparison tips (spec 5.6), so the row never jumps when they arrive.
-      el('p', { className: 'tip' }));
-    showHardCell(row, cat, position);
+      tip);
+    showHardCell(row, cat, position, isHintOpen(state, cat.key, i));
     return row;
   });
 
@@ -83,11 +109,12 @@ export const HARD_LEGEND = BANDS.map(({ minPoints }, i) =>
  */
 export function updateHardCell(control, state, categories, countries, page) {
   const cat = categories.find((c) => c.key === control.dataset.key);
-  showHardCell(control.closest('.guess-row'), cat, state.guesses[cat.key][Number(control.dataset.index)]);
+  const index = Number(control.dataset.index);
+  showHardCell(control.closest('.guess-row'), cat, state.guesses[cat.key][index], isHintOpen(state, cat.key, index));
   renderHardFooter(state, categories, countries, page, scoreHard(countries, categories, state.guesses));
 }
 
-function showHardCell(row, cat, position) {
+function showHardCell(row, cat, position, hintOpen) {
   const set = position != null;
   const slider = row.querySelector('input[type=range]');
   const box = row.querySelector('input.slider-value');
@@ -97,6 +124,45 @@ function showHardCell(row, cat, position) {
   slider.style.setProperty('--fill', String(sliderFill(position)));
   // Echo the guess back in the game's own format ("1.4b" becomes "1.40 B").
   box.value = set ? cat.format(toValue(cat, position)) : '';
+  showTip(row.querySelector('.tip'), cat, position, hintOpen);
+}
+
+const tipIcon = () => svgIcon('0 0 16 16', [['path', { d: 'M2 12h3V7H2zM6.5 12h3V3h-3zM11 12h3V9h-3z' }]],
+  { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' });
+
+const bulbIcon = () => svgIcon('0 0 16 16', [
+  ['path', { d: 'M8 1.75a4.25 4.25 0 0 0-2.5 7.7c.45.33.75.8.75 1.35v.7h3.5v-.7c0-.55.3-1.02.75-1.35A4.25 4.25 0 0 0 8 1.75z' }],
+  ['path', { d: 'M6.25 13.75h3.5' }],
+], { fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+
+/**
+ * The line under a slider. Until the player opens it: the slider's range and a Compare
+ * button. Opened: the comparison, updated as the guess changes ("17 M ≈ ⅕ of Canada").
+ */
+function showTip(line, cat, position, open) {
+  if (!line) return;
+  const anchor = anchorFor(cat);
+  const range = el('span', {}, `${rangeNote(cat)} on the slider`);
+  // (Rarely) both of the category's anchors are in today's puzzle: no tip, just the range.
+  if (!anchor) {
+    fill(line, range);
+    return;
+  }
+  if (!open) {
+    const button = el('button', { type: 'button', className: 'tip-toggle' }, bulbIcon(), 'Compare');
+    button.dataset.key = line.dataset.key;
+    button.dataset.index = line.dataset.index;
+    button.setAttribute('aria-label', `Compare ${line.dataset.country} with a well-known country`);
+    fill(line, range, button);
+    return;
+  }
+  if (position == null) {
+    fill(line, tipIcon(), el('span', {}, 'Set a guess to compare with ', el('b', {}, anchor.name)));
+    return;
+  }
+  const guess = toValue(cat, position);
+  const { lead, comparison } = tipParts(cat, guess, anchor);
+  fill(line, tipIcon(), el('span', {}, `${lead} `, el('b', {}, comparison)));
 }
 
 /** Hard: the countries guessed spot on (full points) in a checked round. */

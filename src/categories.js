@@ -34,6 +34,10 @@
 //            (log sliders only) sit below min at exactly the start, like a 0% (a test checks).
 //   scale:   'log' when values span orders of magnitude ($2 B to $31 T), so small and
 //            large countries both get a usable stretch of slider; 'linear' otherwise.
+// `tipAnchors`: Hard mode's comparison tips (src/tips.js): [first choice, backup], both
+//            from DEFAULT_ANCHORS. The tip compares with the first, or the backup when the first
+//            is in today's puzzle or has no data. Chosen near the middle of the slider, so the
+//            comparison is a reference point, not a near-answer.
 // `scoring`: how Hard mode scores a guess (see "Tuning" above). Default: relative, default tiers.
 // `base`:    what one unit of the data is worth. Hard mode reads a bare typed number in the
 //            data's unit ("67" people = 67 M) and k / M / B / T suffixes as absolute amounts
@@ -50,6 +54,7 @@ export const CATEGORIES = [
   // ---------- People ----------
   {
     key: 'population',
+    tipAnchors: ['CA', 'ES'],
     label: 'Population',
     group: 'People',
     hint: 'Most people at the top',
@@ -59,6 +64,7 @@ export const CATEGORIES = [
   },
   {
     key: 'fertilityRate',
+    tipAnchors: ['EG', 'NG'],
     label: 'Births per woman',
     group: 'People',
     hint: 'Most births per woman at the top',
@@ -71,6 +77,7 @@ export const CATEGORIES = [
   // ---------- Geography ----------
   {
     key: 'landArea',
+    tipAnchors: ['GB', 'IT'],
     label: 'Land area',
     group: 'Geography',
     hint: 'Largest at the top',
@@ -86,6 +93,7 @@ export const CATEGORIES = [
   // ---------- Economy ----------
   {
     key: 'gdp',
+    tipAnchors: ['EG', 'ZA'],
     label: 'Economy size (GDP)',
     group: 'Economy',
     hint: 'Largest economy at the top',
@@ -95,6 +103,7 @@ export const CATEGORIES = [
   },
   {
     key: 'gdpPerCapita',
+    tipAnchors: ['ZA', 'EG'],
     label: 'GDP per person',
     group: 'Economy',
     hint: 'Richest per person at the top',
@@ -104,6 +113,7 @@ export const CATEGORIES = [
   },
   {
     key: 'exports',
+    tipAnchors: ['EG', 'ZA'],
     label: 'Exports',
     group: 'Economy',
     hint: 'Biggest exporter at the top',
@@ -113,6 +123,7 @@ export const CATEGORIES = [
   },
   {
     key: 'agricultureEmployment',
+    tipAnchors: ['IN', 'NG'],
     label: 'Jobs in farming',
     group: 'Economy',
     hint: 'Highest share of jobs at the top',
@@ -123,6 +134,7 @@ export const CATEGORIES = [
   },
   {
     key: 'militarySpending',
+    tipAnchors: ['DE', 'GB'],
     label: 'Military spending (% of GDP)',
     group: 'Economy',
     hint: 'Highest share of GDP at the top',
@@ -133,6 +145,7 @@ export const CATEGORIES = [
   },
   {
     key: 'remittances',
+    tipAnchors: ['FR', 'IT'],
     label: 'Money sent home from abroad (% of GDP)',
     group: 'Economy',
     hint: 'Highest share of GDP at the top',
@@ -144,6 +157,7 @@ export const CATEGORIES = [
   // ---------- Health ----------
   {
     key: 'lifeExpectancy',
+    tipAnchors: ['IN', 'EG'],
     label: 'Life expectancy',
     group: 'Health',
     hint: 'Longest lives at the top',
@@ -154,6 +168,7 @@ export const CATEGORIES = [
   },
   {
     key: 'roadDeaths',
+    tipAnchors: ['US', 'EG'],
     label: 'Road deaths',
     group: 'Health',
     hint: 'Most deaths per 100,000 people at the top',
@@ -165,6 +180,7 @@ export const CATEGORIES = [
   // ---------- Society ----------
   {
     key: 'internetUsers',
+    tipAnchors: ['NG', 'IN'],
     label: 'Internet users',
     group: 'Society',
     hint: 'Highest share of people online at the top',
@@ -175,6 +191,7 @@ export const CATEGORIES = [
   },
   {
     key: 'mobileSubscriptions',
+    tipAnchors: ['GB', 'DE'],
     label: 'Mobile phone contracts',
     group: 'Society',
     hint: 'Most per 100 people at the top',
@@ -186,6 +203,7 @@ export const CATEGORIES = [
   },
   {
     key: 'womenInParliament',
+    tipAnchors: ['MX', 'AU'],
     label: 'Women in parliament',
     group: 'Society',
     hint: 'Highest share of seats at the top',
@@ -196,6 +214,7 @@ export const CATEGORIES = [
   },
   {
     key: 'homicideRate',
+    tipAnchors: ['CA', 'IN'],
     label: 'Murder rate',
     group: 'Society',
     hint: 'Most murders per 100,000 people at the top',
@@ -207,6 +226,7 @@ export const CATEGORIES = [
   // ---------- Environment ----------
   {
     key: 'forestCover',
+    tipAnchors: ['RU', 'CA'],
     label: 'Forest cover',
     group: 'Environment',
     hint: 'Most forested at the top',
@@ -217,6 +237,7 @@ export const CATEGORIES = [
   },
   {
     key: 'arableLand',
+    tipAnchors: ['IN', 'NG'],
     label: 'Farmland (arable)',
     group: 'Environment',
     hint: 'Highest share of land at the top',

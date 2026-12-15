@@ -8,6 +8,7 @@ import {
 import { newGame, moveCountry, checkRound, isValidState, maxScore, POINTS_BY_DISTANCE } from './game.js';
 import {
   newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition, MAX_CELL_POINTS,
+  openHint, usedHints,
 } from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
@@ -15,7 +16,7 @@ import {
   renderChrome, renderClassic, showMessage, renderStats, startCountdown, CLASSIC_LEGEND,
   longDate, liveStreak, renderStreakChip, openDatePicker, classicSpotOn,
 } from './ui.js';
-import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn } from './ui-hard.js';
+import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn, setTipContext } from './ui-hard.js';
 import { playReveal, stopReveal } from './reveal.js';
 import { roundAnnouncement, goatImage } from './goat.js';
 import { renderHome, startHomeCountdown, modeCardStatus } from './ui-home.js';
@@ -49,6 +50,8 @@ if (params.has('date') && params.get('date') !== key) {
 // Today's 3 categories (shared by both modes) and 4 countries per mode (never overlapping).
 const puzzle = pickPuzzle(COUNTRIES, CATEGORIES, number, { countryCount: PER_DAY, categoryCount: CATEGORIES_PER_DAY });
 const categories = puzzle.categories;
+// Hard's comparison tips may name any well-known country except today's (that would give answers away).
+setTipContext(COUNTRIES, [...puzzle.classic, ...puzzle.hard].map((c) => c.iso2));
 
 const MODES = {
   classic: {
@@ -77,7 +80,7 @@ const MODES = {
     check: (s, key, c) => checkHardRound(s, key, c, categories),
     legend: HARD_LEGEND,
     spotOn: (r, cat) => hardSpotOn(r, cat, puzzle.hard),
-    shareText: (r) => shareHard(number, r, categories),
+    shareText: (r) => shareHard(number, r, categories, undefined, { hints: usedHints(state) }),
   },
 };
 
@@ -325,6 +328,35 @@ pageEl.addEventListener('change', (event) => {
     update(setGuess(state, cat.key, Number(box.dataset.index), toPosition(cat, guess.value)));
   }
   updateHardCell(box, state, categories, current().countries, page); // shows the guess, or undoes bad text
+  // The tip line isn't live (it changes on every drag step); a typed guess announces it once,
+  // 500ms after typing stops, unless a message about the guess is showing instead.
+  clearTimeout(tipTimer);
+  if (guess && !guess.clamped) {
+    const line = document.getElementById(box.getAttribute('aria-describedby'));
+    tipTimer = setTimeout(() => {
+      // Only an opened tip is read out (a closed one is just the range and a button).
+      if (line?.isConnected && line.querySelector('b')) showMessage(line.textContent);
+    }, 500);
+  }
+});
+
+// Hard: Compare opens that row's tip, which then stays open (saved; marked in the share text).
+pageEl.addEventListener('click', (event) => {
+  const button = event.target.closest('button.tip-toggle');
+  if (!button || mode !== 'hard') return;
+  update(openHint(state, button.dataset.key, Number(button.dataset.index)));
+  const row = button.closest('.guess-row');
+  const slider = row.querySelector('input[type=range]');
+  updateHardCell(slider, state, categories, current().countries, page);
+  // The button is gone: focus moves to the row's slider, and the tip is read out once.
+  slider.focus();
+  showMessage(row.querySelector('.tip').textContent);
+});
+
+// Typing again cancels a tip announcement still waiting.
+let tipTimer;
+pageEl.addEventListener('input', (event) => {
+  if (event.target.matches('input.slider-value')) clearTimeout(tipTimer);
 });
 
 // Hard: Enter moves to the next box (which also commits this one); after the last, to Next / Submit.
@@ -344,7 +376,8 @@ pageEl.addEventListener('focusin', (event) => {
   if (event.target.matches('input[type=text]')) event.target.select();
 });
 
-// Check: locks the current round and shows its score. The last round finishes the game.
+// Check: locks the current round and shows its score. The last round finishes the game: it
+// stays on screen while its reveal plays out, then "See results" appears and takes focus.
 document.getElementById('submit-btn').addEventListener('click', () => {
   const cat = categories[page];
   update(current().check(state, cat.key, current().countries));
@@ -353,8 +386,16 @@ document.getElementById('submit-btn').addEventListener('click', () => {
     startCountdown(msUntilTomorrow);
   }
   if (state.status === 'done') {
-    showView('results'); // the last round: on to the results screen
-    document.getElementById('review-btn').focus({ preventScroll: true });
+    draw();
+    const resultsBtn = document.getElementById('results-btn');
+    resultsBtn.hidden = true; // until the reveal is over
+    playReveal(pageEl, {
+      onEnd: ({ interrupted }) => {
+        if (view !== 'rounds') return; // already left for results or home
+        resultsBtn.hidden = false;
+        if (!interrupted) resultsBtn.focus({ preventScroll: true });
+      },
+    });
   } else {
     draw();
     document.getElementById('next-btn').focus();
@@ -373,7 +414,10 @@ document.getElementById('other-mode-btn').addEventListener('click', (event) => {
   window.scrollTo({ top: 0 });
   document.querySelector('.mode-tabs [aria-selected="true"]').focus();
 });
-document.getElementById('results-btn').addEventListener('click', () => showView('results'));
+document.getElementById('results-btn').addEventListener('click', () => {
+  showView('results');
+  document.getElementById('review-btn').focus({ preventScroll: true });
+});
 
 document.getElementById('share-btn').addEventListener('click', async () => {
   showMessage(await share(current().shareText(result)));

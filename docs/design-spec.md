@@ -8,7 +8,7 @@ This adapts the original design brief (it lives in the project chat, not in this
 - **Full rules text stays.** It appears on the home screen and in a "How to play" sheet, not as a one-liner.
 - **Mascot: Topo, a cartoon explorer goat.** Six expressions are tied to results.
 - **Colour-blind support is not a priority.** WCAG AA contrast and 44px tap targets still apply.
-- **Scoring is the percent-based curve in `src/hard.js`**, with its "Within 8%!" words.
+- **Scoring follows `src/hard.js`**: every category by distance on the slider, said in its own terms ("Within 15%!", "Within 6 points!").
 - **Comparison tips ("about 2× Germany") are planned.** The Hard input reserves a line for them now.
 
 Nothing in the game code changes with this document. It describes the target for the build slices in section 13.
@@ -500,18 +500,24 @@ On desktop, the hero spans both columns; the cards sit left and sticky, the rule
 
 From `src/hard.js` (`DEFAULT_TIERS`, `BANDS`, `closenessLabel`); the design adds no rules. A category can bring its own tiers (`scoring` in `src/categories.js`), so read each guess's result, never this table: every guess is `{ points, band, label, error, measure, answerPosition }` and every round row `{ points, max, band }`.
 
-| Points | Within % (most) | Within % points (shares) | Within years (life expectancy) | Band |
-|---|---|---|---|---|
-| 10 | 2% | 1 | 0.5 | great |
-| 9 | 5% | 2 | 1 | great |
-| 8 | 10% | 4 | 2 | great |
-| 6 | 20% | 7 | 3 | close |
-| 4 | 35% | 10 | 5 | close |
-| 2 | 60% | 15 | 8 | miss |
-| 1 | 100% | 25 | 12 | miss |
-| 0 | further | | | miss |
+| Points | Within (% of the slider) | Band |
+|---|---|---|
+| 10 | 0.75% | great |
+| 9 | 1.75% | great |
+| 8 | 3% | great |
+| 7 | 4.5% | close |
+| 6 | 6% | close |
+| 5 | 8% | close |
+| 4 | 10% | close |
+| 3 | 12.5% | miss |
+| 2 | 16% | miss |
+| 1 | 22% | miss |
+| 0 | further | miss |
 
-- **Words**, shown exactly as `label` gives them, always matching the band: "Spot on!" (10), "Within 8%!" / "Within 3 points!" / "Within 1 year!" (great), "Within 28%" / "Within 8 points" (close, no "!"), "Off by 45%" / "Off by 2.5×" / "Off by 20 points" (miss).
+The same table for every category (a category's `profile` can narrow or widen it); the distance is measured on the slider, as a share of its width.
+
+- **Words**, shown exactly as `label` gives them; "!" only on great: "Spot on!" (10), "Within 15%!" / "Within 3 points!" / "Within 2 years!" (great), "Within 45%" / "Within 12 points" (close). Misses: "Within 90%" up to 2× off, then "2.1× too high" / "3× too low"; "Off by 20 points".
+- **Zones** on the checked slider (`scoringZones`): green where a guess scores 8+, orange where it scores 4+, around the real value and cut off at the slider's ends. They are the same width for every country and category.
 - **Legend** (by points, true for every category): "8–10 pts", "4–7 pts", "0–3 pts".
 - **Classic:** right spot 3 points (great), one place off 1 point (close), further 0 (miss).
 - **Colours:** green = great, amber = close, red = miss, everywhere: rows, pills, squares and the share grid.

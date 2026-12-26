@@ -17,6 +17,8 @@ First time: `npm install`
 | `npm run dev:phone` | Same, reachable from your phone on the same Wi-Fi (it prints the address) |
 | `npm test` | Run the tests once |
 | `npm run test:watch` | Re-run tests as you edit |
+| `npm run simulate` | Simulated casual, decent and nerd players: every category's averages, before and now |
+| `npm run calibrate -- exports` | One category's spread, simulated scores per profile, and a draft scoring-log entry |
 | `npm run build` | Production build into `dist/`, the folder you upload or wrap as an app |
 | `npm run preview` | Serve the built `dist/` to check it before release |
 
@@ -43,11 +45,14 @@ Each day (`src/daily.js`, seeded by the puzzle number, so the same for everyone)
 
 Each category is one round, checked one at a time; after the last, a results screen.
 **Classic:** drag the countries into order (or move the focused one with the arrow keys).
-**Hard:** a slider (or typed number) per country. Points reward closeness in percent:
-10 within 2%, down to 1 within 100% (percentage points for 0–100% shares, years for life
-expectancy). Each category can tune its own tiers (`scoring` in `src/categories.js`; defaults
+**Hard:** a slider (or typed number) per country. Every category scores by how far
+the guess is from the real value on the slider, as a share of its width: 10 within 0.75%, down to 1
+within 22%. A miss that looks small scores well in every category. The words after Check say the
+miss in the category's own terms ("Within 60%", "Within 8 points"). The reveal shades where a guess scores green or
+orange. `npm run simulate` prints what simulated players average. Each category can tune its own tiers (`scoring` in `src/categories.js`; defaults
 are `DEFAULT_TIERS` in `src/hard.js`). Every guess is scored into one shape, with a band
 (great 8–10 pts, close 4–7, miss 0–3) that the board, summary and share grid all read.
+Every category's scoring and the numbers behind it are in `docs/scoring-log.md`; to add or retune one, follow `CLAUDE.md`.
 
 ## Structure
 
@@ -72,6 +77,8 @@ data/worldbank.json   raw World Bank download (generated)
 data/data_sources.xlsx  candidate data sources and their review
 scripts/extract_worldbank.py  downloads data/worldbank.json
 scripts/build_game_data.py    worldbank.json -> countries.json (pool, names, units)
+scripts/simulate-scoring.js   simulated casual, decent and nerd players, every category
+scripts/calibrate.js          the same for one category, with tier proposals
 public/manifest.webmanifest  lets phones "Add to Home Screen"
 ```
 
@@ -95,7 +102,7 @@ npm test   # checks every value still fits its slider, and every day can be draw
 Refreshing the data can change past puzzles (the draw depends on which countries have data).
 
 To add a category: add the indicator to `INDICATORS` in `extract_worldbank.py`, its unit to
-`GAME_FIELDS` in `build_game_data.py`, and an entry to `src/categories.js`.
+`GAME_FIELDS` in `build_game_data.py`, and an entry to `src/categories.js`, then calibrate its scoring (see `CLAUDE.md`).
 The data is CC BY 4.0: credit the World Bank in the game.
 
 ## Path to mobile

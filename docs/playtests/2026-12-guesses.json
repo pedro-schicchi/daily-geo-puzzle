@@ -1,0 +1,450 @@
+{
+  "note": "Think-aloud guesses, written down before scoring. Kept as data so Part 3 can replay the same guesses. Units: exports and GDP in US$ billions, population in millions, land area in km2.",
+  "rounds": [
+    {
+      "puzzle": 21,
+      "category": "exports",
+      "blind": false,
+      "players": {
+        "real player": [
+          [
+            "Libya",
+            203,
+            "(real round, from the brief)"
+          ],
+          [
+            "Niger",
+            2.05,
+            "(real round)"
+          ],
+          [
+            "Norway",
+            281,
+            "(real round)"
+          ],
+          [
+            "Armenia",
+            25.2,
+            "(real round)"
+          ]
+        ],
+        "casual": [
+          [
+            "Libya",
+            60,
+            "Desert, but there's oil, and oil sells."
+          ],
+          [
+            "Niger",
+            8,
+            "Poor and in the Sahara. Low, but I don't know how low."
+          ],
+          [
+            "Norway",
+            150,
+            "Rich, oil and salmon, not many people."
+          ],
+          [
+            "Armenia",
+            8,
+            "Small. Somewhere near Turkey? Same as Niger, I guess."
+          ]
+        ],
+        "decent": [
+          [
+            "Libya",
+            45,
+            "Oil is nearly everything, but production has been disrupted for years."
+          ],
+          [
+            "Niger",
+            1.8,
+            "Landlocked, some uranium, very poor."
+          ],
+          [
+            "Norway",
+            190,
+            "Gas to all of Europe."
+          ],
+          [
+            "Armenia",
+            7,
+            "Small and landlocked, two closed borders."
+          ]
+        ],
+        "nerd": [
+          [
+            "Libya",
+            32,
+            "Around 1.2 million barrels a day, so $30B or so."
+          ],
+          [
+            "Niger",
+            2.2,
+            "Uranium, and the new oil pipeline through Benin."
+          ],
+          [
+            "Norway",
+            260,
+            "Gas prices are down from the 2022 peak."
+          ],
+          [
+            "Armenia",
+            12,
+            "Re-exports to Russia pushed it well up."
+          ]
+        ]
+      }
+    },
+    {
+      "puzzle": 52,
+      "category": "exports",
+      "blind": true,
+      "players": {
+        "casual": [
+          [
+            "Paraguay",
+            8,
+            "One of the small South American ones. Beef?"
+          ],
+          [
+            "Peru",
+            30,
+            "Bigger than Paraguay. Avocados, some mining."
+          ],
+          [
+            "New Zealand",
+            120,
+            "Rich, all that lamb and milk."
+          ],
+          [
+            "Finland",
+            200,
+            "Rich, Nokia, paper."
+          ]
+        ],
+        "decent": [
+          [
+            "Paraguay",
+            12,
+            "Soy and power from Itaipu, but small."
+          ],
+          [
+            "Peru",
+            55,
+            "Copper, so more than people think."
+          ],
+          [
+            "New Zealand",
+            75,
+            "Dairy and tourism, only 5 million people."
+          ],
+          [
+            "Finland",
+            130,
+            "Small EU country, very trade-heavy."
+          ]
+        ],
+        "nerd": [
+          [
+            "Paraguay",
+            17,
+            "Soy, beef, electricity, about 40% of a $45B economy."
+          ],
+          [
+            "Peru",
+            75,
+            "World no. 2 or 3 in copper, plus gold."
+          ],
+          [
+            "New Zealand",
+            62,
+            "About a quarter of a $250B economy."
+          ],
+          [
+            "Finland",
+            125,
+            "About 40% of a $300B economy."
+          ]
+        ]
+      }
+    },
+    {
+      "puzzle": 57,
+      "category": "landArea",
+      "blind": true,
+      "players": {
+        "casual": [
+          [
+            "Iraq",
+            800000,
+            "Looks big in the Middle East, smaller than Iran."
+          ],
+          [
+            "Togo",
+            120000,
+            "One of the thin ones in West Africa."
+          ],
+          [
+            "Ukraine",
+            900000,
+            "Biggest country in Europe apart from Russia."
+          ],
+          [
+            "Bangladesh",
+            300000,
+            "Small next to India, but so many people."
+          ]
+        ],
+        "decent": [
+          [
+            "Iraq",
+            450000,
+            "A bit smaller than Spain."
+          ],
+          [
+            "Togo",
+            70000,
+            "A narrow strip beside Ghana."
+          ],
+          [
+            "Ukraine",
+            650000,
+            "Slightly bigger than France."
+          ],
+          [
+            "Bangladesh",
+            150000,
+            "About half of Italy."
+          ]
+        ],
+        "nerd": [
+          [
+            "Iraq",
+            435000,
+            "438k in total, a little less as land."
+          ],
+          [
+            "Togo",
+            55000,
+            "About 57k in total."
+          ],
+          [
+            "Ukraine",
+            580000,
+            "603k in total, minus water."
+          ],
+          [
+            "Bangladesh",
+            130000,
+            "148k in total, but lots of river."
+          ]
+        ]
+      }
+    },
+    {
+      "puzzle": 39,
+      "category": "gdp",
+      "blind": true,
+      "players": {
+        "casual": [
+          [
+            "United Arab Emirates",
+            900,
+            "Dubai! Must be huge."
+          ],
+          [
+            "United States",
+            20000,
+            "The biggest. Twenty trillion or so?"
+          ],
+          [
+            "Cameroon",
+            25,
+            "African country, mid-sized, fairly poor."
+          ],
+          [
+            "Mauritania",
+            15,
+            "Mostly desert, not much there."
+          ]
+        ],
+        "decent": [
+          [
+            "United Arab Emirates",
+            450,
+            "Rich but only 10 million people."
+          ],
+          [
+            "United States",
+            26000,
+            "Mid twenty-trillions."
+          ],
+          [
+            "Cameroon",
+            40,
+            "Middling for Africa, well below Ghana or Kenya."
+          ],
+          [
+            "Mauritania",
+            6,
+            "Iron ore, fish, few people."
+          ]
+        ],
+        "nerd": [
+          [
+            "United Arab Emirates",
+            530,
+            "Just past half a trillion."
+          ],
+          [
+            "United States",
+            29000,
+            "About 29 trillion in 2024."
+          ],
+          [
+            "Cameroon",
+            50,
+            "The largest in the CFA central zone, around 50."
+          ],
+          [
+            "Mauritania",
+            10.5,
+            "Around 5 million people at about $2,000 each."
+          ]
+        ]
+      }
+    },
+    {
+      "puzzle": 22,
+      "category": "population",
+      "blind": true,
+      "players": {
+        "casual": [
+          [
+            "Azerbaijan",
+            25,
+            "No idea, a medium country?"
+          ],
+          [
+            "Jordan",
+            20,
+            "Medium, lots of refugees."
+          ],
+          [
+            "Angola",
+            15,
+            "Big on the map but I never hear about it."
+          ],
+          [
+            "Zambia",
+            12,
+            "Middle of Africa, fairly empty."
+          ]
+        ],
+        "decent": [
+          [
+            "Azerbaijan",
+            8,
+            "The biggest of the three Caucasus countries."
+          ],
+          [
+            "Jordan",
+            9,
+            "Around ten with refugees."
+          ],
+          [
+            "Angola",
+            30,
+            "Growing fast, 30-something."
+          ],
+          [
+            "Zambia",
+            17,
+            "A bit more than Zimbabwe."
+          ]
+        ],
+        "nerd": [
+          [
+            "Azerbaijan",
+            10.3,
+            "Just over 10."
+          ],
+          [
+            "Jordan",
+            11.4,
+            "11 and a half, after the refugee years."
+          ],
+          [
+            "Angola",
+            38,
+            "Growing 3% a year, high thirties."
+          ],
+          [
+            "Zambia",
+            21,
+            "Passed 20 a few years ago."
+          ]
+        ]
+      }
+    },
+    {
+      "puzzle": 22,
+      "category": "population",
+      "blind": true,
+      "players": {
+        "real player": [
+          [
+            "Azerbaijan",
+            16.8,
+            "(real round, 22 Dec, from a screenshot)"
+          ],
+          [
+            "Jordan",
+            32.3,
+            "(real round)"
+          ],
+          [
+            "Angola",
+            110.5,
+            "(real round)"
+          ],
+          [
+            "Zambia",
+            49.7,
+            "(real round)"
+          ]
+        ]
+      }
+    },
+    {
+      "puzzle": 22,
+      "category": "agricultureEmployment",
+      "blind": true,
+      "players": {
+        "real player": [
+          [
+            "Azerbaijan",
+            26.1,
+            "(real round, 22 Dec, from a screenshot)"
+          ],
+          [
+            "Jordan",
+            5.3,
+            "(real round)"
+          ],
+          [
+            "Angola",
+            54.4,
+            "(real round)"
+          ],
+          [
+            "Zambia",
+            41,
+            "(real round)"
+          ]
+        ]
+      }
+    }
+  ]
+}

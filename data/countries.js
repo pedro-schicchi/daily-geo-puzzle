@@ -5,7 +5,7 @@
 // Each country: { iso3, name, capital, years: { key: year }, ...one number per category key }.
 // Units: population in millions, gdp and exports in billions of US$, others as in src/categories.js.
 
-import data from './countries.json';
+import data from './countries.json' with { type: 'json' }; // the attribute lets Node scripts load it too
 
 export const COUNTRIES = data.countries;
 

@@ -51,15 +51,14 @@ import { pointsTable } from '../src/ui-aside.js';
 import { thinkingLine } from '../src/goat.js';
 
 describe('pointsTable (desktop aside)', () => {
-  it('shows a percent category\'s tiers, the last one as a note', () => {
+  it('shows every other row of the table, the last one as a note', () => {
     const t = pointsTable({ key: 'population' });
-    expect(t.head).toBe('Within');
-    expect(t.cells).toEqual([['2%', 10], ['5%', 9], ['10%', 8], ['20%', 6], ['35%', 4], ['60%', 2]]);
-    expect(t.note).toBe('Within 100%: 1 point. Untouched sliders count as the middle.');
+    expect(t.head).toBe('Within (% of slider)');
+    expect(t.cells).toEqual([['0.75%', 10], ['3%', 8], ['6%', 6], ['10%', 4], ['16%', 2]]);
+    expect(t.note).toMatch(/^Within 22% of the slider: 1 point\./);
   });
-  it('uses the category\'s own measure', () => {
-    expect(pointsTable({ key: 'forestCover', scoring: { measure: 'points' } }).note).toMatch(/^Within 25 points: 1 point\./);
-    expect(pointsTable({ key: 'lifeExpectancy', scoring: { measure: 'years' } }).cells[0]).toEqual(['0.5', 10]);
+  it('follows the category\'s profile', () => {
+    expect(pointsTable({ key: 'x', scoring: { profile: 'lenient' } }).cells[0]).toEqual(['0.94%', 10]);
   });
 });
 

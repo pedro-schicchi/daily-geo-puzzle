@@ -3,27 +3,21 @@
 
 import { el, fill, $ } from './ui.js';
 import { isLocked, currentRound } from './rounds.js';
-import { tiersOf, measureOf } from './hard.js';
+import { tiersOf, limitText } from './hard.js';
 import { goatImage, thinkingLine } from './goat.js';
 import { squaresLabel } from './ui-results.js';
 
-/** "2%", "4", "0.5": an error in a measure's own unit, for the points table. */
-function within(measure, error) {
-  return measure === 'relative' ? `${Math.round(error * 100)}%` : String(error);
-}
-
 /**
- * The round's points table: the first rows as columns, the last as a note.
-  * Returns { head: 'Within' | 'Within ± pts' | 'Within ± yrs', cells: [[within, points]], note }.
+ * The round's points table: every other row as columns (all of them don't fit), the last as a note.
+ * Returns { head, cells: [[within, points]], note }.
  */
 export function pointsTable(cat) {
-  const measure = measureOf(cat);
   const tiers = tiersOf(cat);
-  const [lastError, lastPoints] = tiers[tiers.length - 1];
+  const [lastDistance, lastPoints] = tiers[tiers.length - 1];
   return {
-    head: { relative: 'Within', points: 'Within ± pts', years: 'Within ± yrs' }[measure],
-    cells: tiers.slice(0, -1).map(([error, points]) => [within(measure, error), points]),
-    note: `Within ${within(measure, lastError)}${measure === 'relative' ? '' : measure === 'years' ? ' years' : ' points'}: ${lastPoints} point${lastPoints === 1 ? '' : 's'}. Untouched sliders count as the middle.`,
+    head: 'Within (% of slider)',
+    cells: tiers.slice(0, -1).filter((_, i) => tiers.length <= 7 || i % 2 === 0).map(([distance, points]) => [limitText(distance), points]),
+    note: `Within ${limitText(lastDistance)} of the slider: ${lastPoints} point${lastPoints === 1 ? '' : 's'}. The scores in between are on the reveal. Untouched sliders count as the middle.`,
   };
 }
 

@@ -8,7 +8,7 @@ import {
 import { newGame, moveCountry, checkRound, isValidState, maxScore, POINTS_BY_DISTANCE } from './game.js';
 import {
   newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition, MAX_CELL_POINTS,
-  openHint, usedHints,
+  openHint, usedHints, rescoreHard,
 } from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
 import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
@@ -62,6 +62,7 @@ const MODES = {
     countries: puzzle.classic,
     fresh: () => newGame(categories, PER_DAY),
     isValid: (s) => isValidState(s, categories, PER_DAY),
+    onLoad: (s) => s,
     render: (s, c, page) => renderClassic(s, c, categories, page),
     check: (s, key, c) => checkRound(s, key, c, categories),
     legend: CLASSIC_LEGEND,
@@ -76,6 +77,8 @@ const MODES = {
     countries: puzzle.hard,
     fresh: () => newHardGame(categories, PER_DAY),
     isValid: (s) => isValidHardState(s, categories, PER_DAY),
+    // The results screen always rescores the guesses, so the home card has to match it.
+    onLoad: (s) => rescoreHard(s, puzzle.hard, categories),
     render: (s, c, page) => renderHard(s, c, categories, page),
     check: (s, key, c) => checkHardRound(s, key, c, categories),
     legend: HARD_LEGEND,
@@ -137,7 +140,7 @@ function unfinishedOtherMode() {
 function homeModes() {
   return Object.entries(MODES).map(([key_, m]) => {
     const saved = key_ === mode ? state : loadProgress(key, key_);
-    const game = m.isValid(saved) ? saved : null;
+    const game = m.isValid(saved) ? m.onLoad(saved) : null;
     const round = game ? currentRound(game, categories) + 1 : 1;
     return {
       key: key_, label: m.label, max: m.max, score: game?.score,

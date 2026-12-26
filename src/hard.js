@@ -1,10 +1,14 @@
 // Hard mode rules: guess the actual value of every category with a slider.
 // Pure logic (no DOM, no storage), like game.js.
 //
-// Guesses are stored as slider positions 0..SLIDER_STEPS, not as values. Each category scores
-// a guess by its own rules (category.scoring, explained at the top of categories.js), but every
-// guess comes out in the same shape (scoreGuess), and that shape is all the UI and share code
-// read. Each category is a round, checked one at a time (rounds.js).
+// Guesses are stored as slider positions 0..SLIDER_STEPS, not as values. Every category scores a
+// guess the same way: by how far it is from the real value on the slider, as a share of the
+// slider's width. So a miss that looks small scores well in every category, and the reveal's
+// zones are the same width everywhere. A category can be made easier or harder
+// (category.scoring, explained at the top of categories.js), and says the miss in its own words
+// ("Within 60%", "Within 8 points"). Every guess comes out in the same shape (scoreGuess), and
+// that shape is all the UI and share code read. Each category is a round, checked one at a time
+// (rounds.js).
 
 import { isLocked, isValidLocked, lockRound } from './rounds.js';
 
@@ -12,23 +16,23 @@ export const SLIDER_STEPS = 1000;
 export const MAX_CELL_POINTS = 10;
 
 /**
- * Default points table for each measure: [largest error, points], best first. Anything
- * further off than the last row scores 0. A category can bring its own (scoring.tiers).
- *   relative: error as a fraction of the real value, |guess - answer| / answer. Being 20% off
- *             a small country's GDP scores the same as 20% off a large one's.
- *             Used by every category unless it says otherwise.
- *   points:   error in percentage points, for 0–100% shares and per-100 rates:
- *             30% vs 33% is 3 points off, not 10%.
- *   years:    error in years, for life expectancy. Everyone lives 55–85 years, so
- *             "within 10%" would be too easy.
- * Each table is tuned so that always guessing the typical value scores about 2–4 of 10.
+ * Points by distance on the slider, in % of its width (2 = 2% of the track either side of the
+ * real value): [largest distance, points], best first. Further off than the last row scores 0.
+ * One table for every category; scoring.profile widens or narrows it, scoring.tiers replaces it.
+ * Tuned so a decent player averages about 70–80 of the day's 120: `npm run simulate`.
  */
-export const DEFAULT_TIERS = {
-  relative: [[0.02, 10], [0.05, 9], [0.1, 8], [0.2, 6], [0.35, 4], [0.6, 2], [1, 1]],
-  points: [[1, 10], [2, 9], [4, 8], [7, 6], [10, 4], [15, 2], [25, 1]],
-  years: [[0.5, 10], [1, 9], [2, 8], [3, 6], [5, 4], [8, 2], [12, 1]],
-};
-export const MEASURES = Object.keys(DEFAULT_TIERS);
+export const SLIDER_TIERS = [[0.75, 10], [1.75, 9], [3, 8], [4.5, 7], [6, 6], [8, 5], [10, 4], [12.5, 3], [16, 2], [22, 1]];
+
+/** scoring.profile: how much wider (or narrower) than standard a category's tiers are. */
+export const PROFILES = { strict: 0.8, standard: 1, lenient: 1.25 };
+
+/**
+ * How a category puts a miss into words (scoring.measure). Scoring never depends on it.
+ *   relative: how many times too high or too low: "Within 60%", "2.1× too high" (the default)
+ *   points:   percentage points, for 0–100% shares and per-100 rates: "Within 8 points"
+ *   years:    years, for life expectancy: "Within 2 years"
+ */
+export const MEASURES = ['relative', 'points', 'years'];
 
 /**
  * Colour bands by points, best first. This is the only place a band is decided: the board,
@@ -46,9 +50,9 @@ export function band(points) {
 }
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-// Typed guesses are stored as slider positions (3 decimals), which shifts them by up to about
-// 0.001%. This tolerance stops that tipping a guess into a lower tier.
-const EPSILON = 1e-4; // a fraction (relative) or points / years
+// Typed guesses are stored as slider positions (3 decimals), which moves them by up to 0.0005
+// of a step. This tolerance (in % of the slider) stops that tipping a guess into a lower tier.
+const EPSILON = 1e-4;
 
 /** Slider position -> value. */
 export function toValue(category, position) {
@@ -67,28 +71,41 @@ export function toPosition(category, value) {
 
 // ---------- Per-category scoring config ----------
 
-/** 'relative', 'points' or 'years': how a category's error is measured (see DEFAULT_TIERS). */
+/** One of MEASURES: how a category puts a miss into words. */
 export function measureOf(category) {
   return category.scoring?.measure ?? 'relative';
 }
 
-/** The category's own tiers, or its measure's default table. */
+/** True when a category's values compare by "how many times" (2× Germany), not by difference. */
+export function comparesByRatio(category) {
+  return measureOf(category) === 'relative';
+}
+
+/** The category's own tiers, or the default table at the width of its profile. */
 export function tiersOf(category) {
-  return category.scoring?.tiers ?? DEFAULT_TIERS[measureOf(category)];
+  return category.scoring?.tiers ?? profileTiers(category.scoring?.profile);
+}
+
+/** The default table with every distance scaled by a profile. */
+export function profileTiers(profile = 'standard') {
+  const width = PROFILES[profile];
+  if (width === 1) return SLIDER_TIERS;
+  return SLIDER_TIERS.map(([limit, points]) => [Math.round(limit * width * 100) / 100, points]);
 }
 
 /** What is wrong with a tiers table (empty when nothing is): see categories.js. */
 export function tierProblems(tiers) {
   if (!Array.isArray(tiers) || tiers.length === 0) return ['tiers must be a non-empty list'];
   const wellFormed = (t) => Array.isArray(t) && t.length === 2 && Number.isFinite(t[0]) && Number.isInteger(t[1]);
-  if (!tiers.every(wellFormed)) return ['every tier must be [maxError, whole points]'];
+  if (!tiers.every(wellFormed)) return ['every tier must be [maxDistance, whole points]'];
   const problems = [];
   if (tiers[0][1] !== MAX_CELL_POINTS) problems.push(`the first tier must score ${MAX_CELL_POINTS}`);
-  tiers.forEach(([error, points], i) => {
-    if (error < 0) problems.push(`tier ${i + 1}: error can't be negative`);
+  tiers.forEach(([distance, points], i) => {
+    if (distance < 0) problems.push(`tier ${i + 1}: distance can't be negative`);
+    if (distance > 100) problems.push(`tier ${i + 1}: distance is a % of the slider, at most 100`);
     if (points < 0) problems.push(`tier ${i + 1}: points can't be negative`);
     if (i === 0) return;
-    if (error <= tiers[i - 1][0]) problems.push(`tier ${i + 1}: errors must increase down the table`);
+    if (distance <= tiers[i - 1][0]) problems.push(`tier ${i + 1}: distances must increase down the table`);
     if (points >= tiers[i - 1][1]) problems.push(`tier ${i + 1}: points must decrease down the table`);
   });
   return problems;
@@ -101,9 +118,11 @@ export function scoringProblems(category) {
   const { scoring } = category;
   if (scoring === undefined) return problems;
   if (scoring === null || typeof scoring !== 'object') return [...problems, 'scoring must be an object'];
-  const unknown = Object.keys(scoring).filter((k) => k !== 'measure' && k !== 'tiers');
+  const unknown = Object.keys(scoring).filter((k) => !['measure', 'tiers', 'profile', 'rationale'].includes(k));
   if (unknown.length) problems.push(`unknown scoring keys: ${unknown.join(', ')}`);
   if ('measure' in scoring && !MEASURES.includes(scoring.measure)) problems.push(`unknown measure "${scoring.measure}"`);
+  if ('profile' in scoring && !Object.hasOwn(PROFILES, scoring.profile)) problems.push(`unknown profile "${scoring.profile}"`);
+  if ('rationale' in scoring && typeof scoring.rationale !== 'string') problems.push('rationale must be text');
   if ('tiers' in scoring) problems.push(...tierProblems(scoring.tiers));
   return problems;
 }
@@ -115,87 +134,91 @@ function reachable(category, answer) {
   return clamp(answer, category.slider.min, category.slider.max);
 }
 
-/** How far a guessed value is from the answer, in the category's measure. */
+/** How far a guess is from the answer on the slider, in % of its width (0 = on it, 100 = end to end). */
 export function guessError(category, guess, answer) {
-  const real = reachable(category, answer);
-  if (measureOf(category) !== 'relative') return Math.abs(guess - real);
-  if (real <= 0) return guess === real ? 0 : Infinity;
-  return Math.abs(guess - real) / real;
+  return (Math.abs(toPosition(category, guess) - toPosition(category, answer)) / SLIDER_STEPS) * 100;
 }
 
-/** Index of the tier an error falls in, or -1 when it's further off than the last one. */
+/** Index of the tier a distance falls in, or -1 when it's further off than the last one. */
 function tierIndex(tiers, error) {
   return tiers.findIndex(([limit]) => error <= limit + EPSILON);
 }
 
-/** Points (0–10) for an error, from a tiers table. */
+/** Points (0–10) for a distance, from a tiers table. */
 export function pointsForError(tiers, error) {
   const i = tierIndex(tiers, error);
   return i === -1 ? 0 : tiers[i][1];
 }
 
-const SCALE = { relative: 100, points: 1, years: 1 }; // error -> the unit the words use
-
 /**
- * The whole number a label shows: the error rounded to the nearest unit, kept inside its own
- * tier, so it never claims a better (or worse) tier than it scored. 10.4% off scores the 6-point
- * tier (over 10%), so it says 11%, not "Within 10%"; 5.3% off says 6%, not 5%.
+ * Where a band's points are earned on a category's slider: { from, to } as slider positions
+ * around the real value, the same width for every country, cut off at the slider's ends.
+ * null if no tier scores that much.
  */
-function labelNumber(tiers, error, scale) {
-  const unit = (x) => Number((x * scale).toFixed(6)); // 0.29 * 100 is 28.999…, not 29
-  const i = tierIndex(tiers, error);
-  const above = i === -1 ? tiers.length - 1 : i - 1; // the next better tier, if any
-  const least = above < 0 ? 1 : Math.floor(unit(tiers[above][0])) + 1;
-  const most = i === -1 ? Infinity : Math.floor(unit(tiers[i][0]));
-  const shown = error * scale;
-  // A custom tier narrower than one unit has no honest whole number: round up instead.
-  if (least > most) return Math.max(1, Math.ceil(shown - 1e-9));
-  return clamp(Math.round(shown), least, most);
+function zone(category, answer, minPoints) {
+  const limit = tiersOf(category).findLast(([, points]) => points >= minPoints)?.[0];
+  if (limit === undefined) return null;
+  const at = toPosition(category, answer);
+  const reach = (limit / 100) * SLIDER_STEPS;
+  return { from: Math.max(0, at - reach), to: Math.min(SLIDER_STEPS, at + reach) };
 }
 
+/** The reveal's shaded zones: { great, close }, where a guess would have scored 8+ and 4+. */
+export function scoringZones(category, answer) {
+  return Object.fromEntries(BANDS.filter(({ minPoints }) => minPoints > 0)
+    .map(({ band: name, minPoints }) => [name, zone(category, answer, minPoints)]));
+}
+
+/** A tier's distance in words: "5%" of the slider. */
+export function limitText(limit) {
+  return `${limit}%`;
+}
+
+// Ratios up to this read as a percent ("Within 60%"), further ones as "2.1× too high".
+const MAX_PERCENT_RATIO = 2;
+
+/** "1.5", "12": one decimal under 10, whole numbers from 10 up. */
+const amount = (x) => (x < 10 ? String(Number(x.toFixed(1))) : Math.round(x).toLocaleString('en-US'));
+
 /**
- * Closeness in words: all the game's wording for a guess. The words always match the band:
+ * Closeness in words: all the game's wording for a guess. The points say how good it was;
+ * the words say by how much it missed, in the category's own terms. "!" only on green results:
  *   10 points  "Spot on!"
- *   great      "Within 6%!"  "Within 2 points!"  "Within 1 year!"
- *   close      "Within 25%"  "Within 8 points"   "Within 4 years"
- *   miss       "Off by 45%"  "Off by 20 points"  "Off by 9 years", or for relative, at 2× or
- *              more either way, "Off by 3×" ("Way off" if the ratio can't be worked out).
- * ratio: max(guess / real, real / guess), only read for 'relative'.
+ *   relative   up to 2× off: "Within 15%!" (green), "Within 45%" (the rest). Further:
+ *              "2.1× too high", "3× too low", or "Way off" if there's no ratio (a guess of 0).
+ *   others     great "Within 6 points!", close "Within 4 years", miss "Off by 20 points"
+ * guess and real are values; real as the slider shows it.
  */
-export function closenessLabel(measure, tiers, error, ratio = 1) {
-  const points = pointsForError(tiers, error);
+export function closenessLabel(measure, points, guess, real) {
   if (points === MAX_CELL_POINTS) return 'Spot on!';
   const where = band(points);
-  if (where === 'miss' && measure === 'relative') {
-    if (!Number.isFinite(ratio)) return 'Way off';
-    if (ratio >= 2) return `Off by ${ratio < 10 ? Number(ratio.toFixed(1)) : Math.round(ratio)}×`;
+  const mark = where === 'great' ? '!' : '';
+  if (measure === 'relative') {
+    if (guess <= 0 || real <= 0) return guess === real ? 'Spot on!' : 'Way off';
+    const ratio = Math.max(guess / real, real / guess);
+    if (ratio <= MAX_PERCENT_RATIO) return `Within ${Math.max(1, Math.round((ratio - 1) * 100))}%${mark}`;
+    return `${amount(ratio)}× too ${guess > real ? 'high' : 'low'}`;
   }
-  const n = labelNumber(tiers, error, SCALE[measure]);
+  const off = Math.abs(guess - real);
+  const n = off < 10 ? Math.max(0.1, Number(off.toFixed(1))) : Math.round(off);
   const word = measure === 'years' ? 'year' : 'point';
-  const amount = measure === 'relative' ? `${n}%` : `${n} ${n === 1 ? word : `${word}s`}`;
-  if (where === 'great') return `Within ${amount}!`;
-  if (where === 'close') return `Within ${amount}`;
-  return `Off by ${amount}`;
+  return `${where === 'miss' ? 'Off by' : 'Within'} ${n.toLocaleString('en-US')} ${n === 1 ? word : `${word}s`}${mark}`;
 }
 
 /**
  * Scores one guess. Every guess, in every category, comes out in this shape:
  *   { points: 0–10, band: 'great' | 'close' | 'miss', label, error, measure, answerPosition }
- * band comes only from points (BANDS); label from closenessLabel; error is in the measure's
- * unit (a fraction for relative); answerPosition is where the real value sits on the slider.
+ * band comes only from points (BANDS); label from closenessLabel; error is the distance on the
+ * slider in % of its width; answerPosition is where the real value sits on the slider.
  */
 export function scoreGuess(category, guess, answer) {
   const measure = measureOf(category);
-  const tiers = tiersOf(category);
   const error = guessError(category, guess, answer);
-  const points = pointsForError(tiers, error);
-  const real = reachable(category, answer);
-  const ratio = measure !== 'relative' ? 1
-    : guess > 0 && real > 0 ? Math.max(guess / real, real / guess) : Infinity;
+  const points = pointsForError(tiersOf(category), error);
   return {
     points,
     band: band(points),
-    label: closenessLabel(measure, tiers, error, ratio),
+    label: closenessLabel(measure, points, guess, reachable(category, answer)),
     error,
     measure,
     answerPosition: toPosition(category, answer),
@@ -339,6 +362,12 @@ export function scoreHard(countries, categories, guesses) {
     total += points;
   }
   return { total, max: categories.length * countries.length * MAX_CELL_POINTS, rows };
+}
+
+/** A finished save's score under today's tiers: they may have changed since it was played. */
+export function rescoreHard(state, countries, categories) {
+  if (state.status !== 'done') return state;
+  return { ...state, score: scoreHard(countries, categories, state.guesses).total };
 }
 
 /** Checks one round, once all its sliders are set. After the last round the game is done. */

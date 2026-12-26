@@ -1,112 +1,158 @@
-// Hard mode's per-category scoring: config validation, unchanged scores, the result shape,
-// the words and the bands. See the top of src/categories.js for how a category is tuned.
+// Hard mode's scoring: every category by distance on the slider. Config validation, the table,
+// zones, the result shape, the words and the bands. See the top of src/categories.js.
 import { describe, it, expect } from 'vitest';
 import {
-  DEFAULT_TIERS, MEASURES, BANDS, MAX_CELL_POINTS, SLIDER_STEPS,
-  band, measureOf, tiersOf, tierProblems, scoringProblems, pointsForError, closenessLabel,
-  scoreGuess, scoreHard, toValue, toPosition,
+  SLIDER_TIERS, MEASURES, PROFILES, BANDS, MAX_CELL_POINTS, SLIDER_STEPS,
+  band, measureOf, tiersOf, profileTiers, tierProblems, scoringProblems, pointsForError, closenessLabel,
+  guessError, scoreGuess, scoreHard, scoringZones, toValue, toPosition,
 } from '../src/hard.js';
 import { scoreBoard } from '../src/game.js';
 import { HARD_LEGEND } from '../src/ui-hard.js';
 import { CATEGORIES } from '../src/categories.js';
 import { COUNTRIES } from '../data/countries.js';
 
+const byKey = (key) => CATEGORIES.find((c) => c.key === key);
+const logCat = { key: 'x', slider: { min: 1, max: 10_000, scale: 'log' } }; // 4 decades: 1% of the slider is 1.0965×
+const linCat = { key: 'y', slider: { min: 0, max: 100, scale: 'linear' }, scoring: { measure: 'points' } }; // 1% = 1 point
+
 describe('scoring config', () => {
-  it('every category has a valid config', () => {
-    for (const cat of CATEGORIES) expect(scoringProblems(cat), cat.key).toEqual([]);
-  });
-
-  it('every default table is valid, and there is one per measure', () => {
-    expect(MEASURES).toEqual(['relative', 'points', 'years']);
-    for (const m of MEASURES) expect(tierProblems(DEFAULT_TIERS[m]), m).toEqual([]);
-  });
-
-  it('every category resolves to a known measure and a valid table', () => {
+  it('every category has a valid config, with a rationale', () => {
     for (const cat of CATEGORIES) {
-      expect(MEASURES, cat.key).toContain(measureOf(cat));
-      expect(tierProblems(tiersOf(cat)), cat.key).toEqual([]);
+      expect(scoringProblems(cat), cat.key).toEqual([]);
+      expect(cat.scoring?.rationale, cat.key).toBeTruthy();
     }
   });
 
+  it('the table is valid, and so is every profile of it', () => {
+    expect(tierProblems(SLIDER_TIERS)).toEqual([]);
+    for (const p of Object.keys(PROFILES)) expect(tierProblems(profileTiers(p)), p).toEqual([]);
+    expect(MEASURES).toEqual(['relative', 'points', 'years']);
+  });
+
   it('rejects broken configs', () => {
-    const cat = (scoring) => ({ key: 'x', scoring });
-    const problems = (scoring) => scoringProblems(cat(scoring));
+    const problems = (scoring) => scoringProblems({ key: 'x', scoring });
     expect(problems({ measure: 'percent' })).toEqual(['unknown measure "percent"']);
-    expect(problems({ measure: 'points', tiers: [[1, 10], [1, 8]] })[0]).toMatch(/errors must increase/);
-    expect(problems({ measure: 'points', tiers: [[2, 10], [1, 8]] })[0]).toMatch(/errors must increase/);
-    expect(problems({ measure: 'points', tiers: [[1, 10], [2, 10]] })[0]).toMatch(/points must decrease/);
-    expect(problems({ measure: 'points', tiers: [[1, 9], [2, 8]] })[0]).toMatch(/first tier must score 10/);
-    expect(problems({ measure: 'points', tiers: [[-1, 10]] })[0]).toMatch(/negative/);
-    expect(problems({ measure: 'points', tiers: [[1, 10], [2, -1]] })).toEqual(
-      expect.arrayContaining([expect.stringMatching(/negative/)]));
-    expect(problems({ measure: 'points', tiers: [[1, 10.5]] })[0]).toMatch(/whole points/);
-    expect(problems({ measure: 'points', tiers: [] })[0]).toMatch(/non-empty/);
-    expect(problems({ measure: 'points', tier: [] })[0]).toMatch(/unknown scoring keys: tier/);
+    expect(problems({ profile: 'easy' })).toEqual(['unknown profile "easy"']);
+    expect(problems({ tiers: [[1, 10], [1, 8]] })[0]).toMatch(/distances must increase/);
+    expect(problems({ tiers: [[1, 10], [2, 10]] })[0]).toMatch(/points must decrease/);
+    expect(problems({ tiers: [[1, 9], [2, 8]] })[0]).toMatch(/first tier must score 10/);
+    expect(problems({ tiers: [[-1, 10]] })[0]).toMatch(/negative/);
+    expect(problems({ tiers: [[1, 10], [120, 5]] })[0]).toMatch(/at most 100/);
+    expect(problems({ tiers: [[1, 10.5]] })[0]).toMatch(/whole points/);
+    expect(problems({ tiers: [] })[0]).toMatch(/non-empty/);
+    expect(problems({ rationale: 3 })[0]).toMatch(/text/);
+    expect(problems({ ratioFloor: 6 })[0]).toMatch(/unknown scoring keys: ratioFloor/);
     expect(scoringProblems({ key: 'x', closeness: 'points' })[0]).toMatch(/closeness/); // the old field
   });
 
-  it('accepts a custom table, like the gentler Internet users example in categories.js', () => {
-    const gentle = { measure: 'points', tiers: [[2, 10], [4, 9], [6, 8], [10, 6], [15, 4], [20, 2], [30, 1]] };
-    expect(scoringProblems({ key: 'internetUsers', scoring: gentle })).toEqual([]);
-    expect(tiersOf({ scoring: gentle })).toBe(gentle.tiers);
-    expect(tiersOf({ scoring: { measure: 'years' } })).toBe(DEFAULT_TIERS.years);
-    expect(tiersOf({})).toBe(DEFAULT_TIERS.relative);
+  it('profiles widen or narrow the table; explicit tiers win', () => {
+    expect(profileTiers()).toBe(SLIDER_TIERS);
+    expect(tiersOf({})).toBe(SLIDER_TIERS);
+    profileTiers('standard').forEach(([limit, points], i) => {
+      expect(profileTiers('strict')[i]).toEqual([expect.any(Number), points]);
+      expect(profileTiers('strict')[i][0]).toBeLessThan(limit);
+      expect(profileTiers('lenient')[i][0]).toBeGreaterThan(limit);
+    });
+    const tiers = [[3, 10], [6, 4]];
+    expect(tiersOf({ scoring: { profile: 'lenient', tiers } })).toBe(tiers);
+    expect(tiersOf({ scoring: { profile: 'lenient' } })).toEqual(profileTiers('lenient'));
   });
 });
 
-describe('scores are unchanged by the refactor', () => {
-  // Frozen copy of the scoring before per-category configs: the old SCORING tables, and each
-  // category's old `closeness` (absent = relative). A category added later isn't listed here.
-  const OLD_TABLES = {
-    relative: [[0.02, 10], [0.05, 9], [0.1, 8], [0.2, 6], [0.35, 4], [0.6, 2], [1, 1]],
-    points: [[1, 10], [2, 9], [4, 8], [7, 6], [10, 4], [15, 2], [25, 1]],
-    years: [[0.5, 10], [1, 9], [2, 8], [3, 6], [5, 4], [8, 2], [12, 1]],
-  };
-  const OLD_MEASURE = {
-    population: 'relative', fertilityRate: 'relative', landArea: 'relative', gdp: 'relative',
-    gdpPerCapita: 'relative', exports: 'relative', agricultureEmployment: 'points',
-    militarySpending: 'relative', remittances: 'relative', lifeExpectancy: 'years',
-    roadDeaths: 'relative', internetUsers: 'points', mobileSubscriptions: 'points',
-    womenInParliament: 'points', homicideRate: 'relative', forestCover: 'points', arableLand: 'points',
-  };
-  const oldPoints = (cat, guess, answer) => {
-    const type = OLD_MEASURE[cat.key];
-    const real = Math.min(cat.slider.max, Math.max(cat.slider.min, answer));
-    let error;
-    if (type !== 'relative') error = Math.abs(guess - real);
-    else if (real <= 0) error = guess === real ? 0 : Infinity;
-    else error = Math.abs(guess - real) / real;
-    const tier = OLD_TABLES[type].find(([limit]) => error <= limit + 1e-4);
-    return tier ? tier[1] : 0;
-  };
-
-  it('still has every category that existed before', () => {
-    const keys = CATEGORIES.map((c) => c.key);
-    for (const key of Object.keys(OLD_MEASURE)) expect(keys).toContain(key);
+describe('distance on the slider', () => {
+  it('is the agreed table', () => {
+    expect(SLIDER_TIERS).toEqual([[0.75, 10], [1.75, 9], [3, 8], [4.5, 7], [6, 6], [8, 5], [10, 4], [12.5, 3], [16, 2], [22, 1]]);
   });
 
-  for (const cat of CATEGORIES.filter((c) => OLD_MEASURE[c.key])) {
-    it(`${cat.key}: same measure, same table, same points for every country and slider position`, () => {
-      expect(measureOf(cat)).toBe(OLD_MEASURE[cat.key]);
-      expect(tiersOf(cat)).toEqual(OLD_TABLES[OLD_MEASURE[cat.key]]);
+  it('is measured in % of the slider, whatever its scale', () => {
+    expect(guessError(linCat, 38, 30)).toBeCloseTo(8);
+    expect(guessError(logCat, 1000, 100)).toBeCloseTo(25); // 1 of 4 decades
+    expect(guessError(logCat, 10, 100)).toBeCloseTo(25); // half the distance either way: a tenth or 10×
+    expect(guessError(byKey('lifeExpectancy'), 74, 70)).toBeCloseTo(10); // 4 of the slider's 40 years
+  });
+
+  it('scores the same distance the same in every category (on its profile)', () => {
+    for (const cat of CATEGORIES) {
+      for (const distance of [0.5, 2.5, 5, 9, 15, 30]) {
+        const from = 400;
+        const to = from + (distance / 100) * SLIDER_STEPS;
+        expect(scoreGuess(cat, toValue(cat, to), toValue(cat, from)).points, `${cat.key} ${distance}%`)
+          .toBe(pointsForError(tiersOf(cat), distance));
+      }
+    }
+  });
+
+  it('scores exactly on each boundary and drops just past it, on either side', () => {
+    SLIDER_TIERS.forEach(([limit, points], i) => {
+      const next = SLIDER_TIERS[i + 1]?.[1] ?? 0;
+      for (const side of [1, -1]) {
+        expect(scoreGuess(linCat, 50 + side * limit, 50).points, `${limit}`).toBe(points);
+        expect(scoreGuess(linCat, 50 + side * (limit + 0.01), 50).points, `>${limit}`).toBe(next);
+      }
+    });
+  });
+
+  it('never scores higher further away', () => {
+    for (let e = 0; e < 40; e += 0.01) expect(pointsForError(SLIDER_TIERS, e + 0.01)).toBeLessThanOrEqual(pointsForError(SLIDER_TIERS, e));
+  });
+
+  it('uses one table: every category is standard, except a profile chosen on purpose', () => {
+    const custom = CATEGORIES.filter((c) => c.scoring?.tiers || (c.scoring?.profile ?? 'standard') !== 'standard');
+    expect(custom.map((c) => [c.key, c.scoring.profile])).toEqual([['arableLand', 'strict']]);
+  });
+
+  it('scores a real 0 on a log slider (Costa Rica\'s army) against the slider start', () => {
+    const military = byKey('militarySpending');
+    expect(scoreGuess(military, military.slider.min, 0).points).toBe(10);
+  });
+
+  it('scores the real value of every country 10', () => {
+    for (const cat of CATEGORIES) {
+      for (const c of COUNTRIES) if (typeof c[cat.key] === 'number') expect(scoreGuess(cat, c[cat.key], c[cat.key]).points).toBe(10);
+    }
+  });
+
+  it('is not tipped over a threshold by slider-position rounding of a typed guess', () => {
+    const viaSlider = (cat, value) => toValue(cat, Math.round(toPosition(cat, value) * 1000) / 1000);
+    SLIDER_TIERS.forEach(([limit, points]) => {
+      const guess = viaSlider(logCat, toValue(logCat, 400 + limit * 10));
+      expect(scoreGuess(logCat, guess, toValue(logCat, 400)).points, `${limit}`).toBe(points);
+    });
+  });
+});
+
+describe('scoring zones (shown on the reveal)', () => {
+  it('are the same width for every country, centred on the real value', () => {
+    for (const answer of [3, 100, 2000]) {
+      const at = toPosition(logCat, answer);
+      expect(scoringZones(logCat, answer)).toEqual({ great: { from: at - 30, to: at + 30 }, close: { from: at - 100, to: at + 100 } });
+    }
+  });
+
+  it('are cut off at the slider ends', () => {
+    expect(scoringZones(linCat, 1)).toEqual({ great: { from: 0, to: 40 }, close: { from: 0, to: 110 } });
+    expect(scoringZones(linCat, 98).close).toEqual({ from: 880, to: SLIDER_STEPS });
+  });
+
+  it('agree with the score, for every category, country and slider position', () => {
+    const wrong = []; // collected, not one expect() per position: 230,000 of those take over 5 seconds
+    for (const cat of CATEGORIES) {
       for (const country of COUNTRIES) {
         const answer = country[cat.key];
         if (typeof answer !== 'number') continue;
-        // Every 5th slider step, plus the answer itself and guesses on each tier's edges.
-        const guesses = [answer];
-        for (let p = 0; p <= SLIDER_STEPS; p += 5) guesses.push(toValue(cat, p));
-        for (const [limit] of OLD_TABLES[OLD_MEASURE[cat.key]]) {
-          const step = OLD_MEASURE[cat.key] === 'relative' ? answer * limit : limit;
-          guesses.push(answer + step, answer - step, answer + step * 1.001, answer - step * 1.001);
-        }
-        for (const guess of guesses) {
-          if (guess < 0) continue;
-          expect(scoreGuess(cat, guess, answer).points, `${country.name} guess ${guess}`)
-            .toBe(oldPoints(cat, guess, answer));
+        const { great, close } = scoringZones(cat, answer);
+        for (let p = 0; p <= SLIDER_STEPS; p += 10) {
+          const edges = [great.from, great.to, close.from, close.to];
+          if (edges.some((e) => Math.abs(e - p) < 0.1)) continue; // on an edge: rounding decides
+          const inside = (z) => p > z.from && p < z.to;
+          const expected = inside(great) ? 'great' : inside(close) ? 'close' : 'miss';
+          const got = scoreGuess(cat, toValue(cat, p), answer).band;
+          if (got !== expected) wrong.push(`${country.name}.${cat.key} at ${p}: ${got}, zone says ${expected}`);
         }
       }
-    });
-  }
+    }
+    expect(wrong).toEqual([]);
+  }, 20_000); // about 2 seconds alone; more when the machine is busy
 });
 
 describe('result shape', () => {
@@ -134,9 +180,9 @@ describe('result shape', () => {
     const countries = [{ pop: 100 }, { pop: 100 }];
     const row = (a, b) => scoreHard(countries, [cat], { pop: [a, b].map((v) => toPosition(cat, v)) }).rows.pop;
     expect(row(100, 100)).toMatchObject({ points: 20, max: 20, band: 'great' });
-    expect(row(100, 130)).toMatchObject({ points: 14, band: 'close' }); // 10 + 4: average 7
-    expect(row(100, 300)).toMatchObject({ points: 10, band: 'close' }); // 10 + 0: average 5
-    expect(row(150, 300)).toMatchObject({ points: 2, band: 'miss' });
+    expect(row(100, 117)).toMatchObject({ points: 18, band: 'great' }); // 10 + 8 (2.3% of the slider): average 9
+    expect(row(100, 600)).toMatchObject({ points: 10, band: 'close' }); // 10 + 0 (26%): average 5
+    expect(row(200, 300)).toMatchObject({ points: 5, band: 'miss' }); // 3 (10% of the slider) + 2 (16%): average 2.5
     expect(Object.keys(row(100, 100)).sort()).toEqual(['band', 'cells', 'max', 'points']);
   });
 
@@ -155,69 +201,58 @@ describe('result shape', () => {
   });
 });
 
+
 describe('closeness words', () => {
-  const { relative, points, years } = DEFAULT_TIERS;
-
-  it('relative: spot on, great, close, miss, and N× for 2× or more', () => {
-    expect(closenessLabel('relative', relative, 0.01)).toBe('Spot on!');
-    expect(closenessLabel('relative', relative, 0.06)).toBe('Within 6%!');
-    expect(closenessLabel('relative', relative, 0.1)).toBe('Within 10%!');
-    expect(closenessLabel('relative', relative, 0.25)).toBe('Within 25%');
-    expect(closenessLabel('relative', relative, 0.45, 1.45)).toBe('Off by 45%');
-    expect(closenessLabel('relative', relative, 2, 3)).toBe('Off by 3×');
-    expect(closenessLabel('relative', relative, 0.6, 2.5)).toBe('Off by 2.5×'); // under: 40% of the real value
-    expect(closenessLabel('relative', relative, 39, 40)).toBe('Off by 40×');
-    expect(closenessLabel('relative', relative, 1, Infinity)).toBe('Way off'); // guessed 0
+  // closenessLabel(measure, points, guess, real)
+  it('say 10 points as "Spot on!", whatever the miss', () => {
+    expect(closenessLabel('relative', 10, 103, 100)).toBe('Spot on!');
+    expect(closenessLabel('points', 10, 30.4, 30)).toBe('Spot on!');
   });
 
-  it('points: great, close, miss, singular and plural', () => {
-    expect(closenessLabel('points', points, 0.5)).toBe('Spot on!');
-    expect(closenessLabel('points', points, 1.5)).toBe('Within 2 points!');
-    expect(closenessLabel('points', points, 8)).toBe('Within 8 points');
-    expect(closenessLabel('points', points, 20)).toBe('Off by 20 points');
-    expect(closenessLabel('points', points, 40)).toBe('Off by 40 points'); // past the last tier
+  it('relative: a percent up to 2× off, then how many times too high or low; "!" only on green', () => {
+    expect(closenessLabel('relative', 8, 115, 100)).toBe('Within 15%!');
+    expect(closenessLabel('relative', 8, 100, 115)).toBe('Within 15%!'); // too low reads the same
+    expect(closenessLabel('relative', 5, 145, 100)).toBe('Within 45%');
+    expect(closenessLabel('relative', 2, 190, 100)).toBe('Within 90%');
+    expect(closenessLabel('relative', 9, 100.2, 100)).toBe('Within 1%!'); // never "Within 0%"
+    expect(closenessLabel('relative', 2, 210, 100)).toBe('2.1× too high');
+    expect(closenessLabel('relative', 1, 100, 300)).toBe('3× too low');
+    expect(closenessLabel('relative', 0, 4000, 100)).toBe('40× too high');
+    expect(closenessLabel('relative', 0, 0, 2)).toBe('Way off'); // a guess of 0: no ratio
   });
 
-  it('years: great, close, miss, singular and plural', () => {
-    expect(closenessLabel('years', years, 0.3)).toBe('Spot on!');
-    expect(closenessLabel('years', years, 0.8)).toBe('Within 1 year!');
-    expect(closenessLabel('years', years, 1.6)).toBe('Within 2 years!');
-    expect(closenessLabel('years', years, 4)).toBe('Within 4 years');
-    expect(closenessLabel('years', years, 9)).toBe('Off by 9 years');
+  it('points and years: one decimal under 10, "Off by" for misses', () => {
+    expect(closenessLabel('points', 8, 35.8, 30)).toBe('Within 5.8 points!');
+    expect(closenessLabel('points', 5, 42, 30)).toBe('Within 12 points');
+    expect(closenessLabel('points', 1, 50, 30)).toBe('Off by 20 points');
+    expect(closenessLabel('years', 9, 71, 70)).toBe('Within 1 year!');
+    expect(closenessLabel('years', 9, 70.04, 70)).toBe('Within 0.1 years!'); // never "0"
+    expect(closenessLabel('years', 2, 63.5, 70)).toBe('Off by 6.5 years');
   });
 
-  it('rounds to the nearest unit, but never across a tier boundary', () => {
-    expect(closenessLabel('relative', relative, 0.084)).toBe('Within 8%!'); // nearest
-    expect(closenessLabel('relative', relative, 0.053)).toBe('Within 6%!'); // 5% would be the 9-point tier
-    expect(closenessLabel('relative', relative, 0.104)).toBe('Within 11%'); // 10% would be the 8-point tier
-    expect(closenessLabel('relative', relative, 0.353, 1.353)).toBe('Off by 36%'); // 35% would be close
-    expect(closenessLabel('points', points, 4.4)).toBe('Within 5 points');
-    expect(closenessLabel('points', points, 10.3)).toBe('Off by 11 points');
-    expect(closenessLabel('years', years, 2.2)).toBe('Within 3 years');
-  });
-
-  // Any number a label shows, read back as an error, scores the same tier: so "Within 10%"
-  // really is within 10%, and "Off by 36%" really is outside the close band.
-  const gentle = [[2, 10], [4, 9], [6, 8], [10, 6], [15, 4], [20, 2], [30, 1]];
-  const tables = [['relative', relative, 100], ['points', points, 1], ['years', years, 1], ['points', gentle, 1]];
-  for (const [measure, tiers, scale] of tables) {
-    it(`${measure}${tiers === gentle ? ' (custom tiers)' : ''}: words always match the points and band`, () => {
-      const top = tiers[tiers.length - 1][0] * 1.5;
-      for (let error = 0; error <= top; error += top / 3000) {
-        const pts = pointsForError(tiers, error);
-        const where = band(pts);
-        const label = closenessLabel(measure, tiers, error, measure === 'relative' ? 1 + error : 1);
-        const at = `${error} -> ${label}`;
-        if (pts === MAX_CELL_POINTS) { expect(label, at).toBe('Spot on!'); continue; }
-        if (label.endsWith('×')) { expect(where, at).toBe('miss'); continue; }
-        expect(label.endsWith('!'), at).toBe(where === 'great');
-        expect(label.startsWith('Within '), at).toBe(where !== 'miss');
-        expect(label.startsWith('Off by '), at).toBe(where === 'miss');
-        const n = Number(label.match(/(\d+)/)[1]);
-        expect(pointsForError(tiers, n / scale), at).toBe(pts);
+  it('every label in every category is clean, and only green ones have "!"', () => {
+    for (const cat of CATEGORIES) {
+      const country = COUNTRIES.find((c) => typeof c[cat.key] === 'number' && c[cat.key] > 0);
+      for (let p = 0; p <= SLIDER_STEPS; p += 5) {
+        const cell = scoreGuess(cat, toValue(cat, p), country[cat.key]);
+        expect(cell.label, `${cat.key} ${p}`).not.toMatch(/NaN|Infinity|undefined| 0 |\b0%/);
+        if (cell.points < MAX_CELL_POINTS) expect(cell.label.endsWith('!'), `${cat.key} ${p}: ${cell.label}`).toBe(cell.band === 'great');
       }
-    });
-  }
+    }
+  });
+
+  it('zeros never put NaN or Infinity in a label', () => {
+    for (const cat of CATEGORIES) {
+      for (const [guess, answer] of [[0, 0], [0, cat.slider.max], [cat.slider.max, 0], [cat.slider.min, 0]]) {
+        const cell = scoreGuess(cat, guess, answer);
+        expect(cell.label, cat.key).not.toMatch(/NaN|Infinity|undefined/);
+        expect(Number.isInteger(cell.points), cat.key).toBe(true);
+      }
+    }
+    const births = byKey('fertilityRate'); // said as a ratio, and its slider starts at 0
+    expect(scoreGuess(births, 0, 2)).toMatchObject({ label: 'Way off' });
+    expect(scoreGuess(births, 0, 0)).toMatchObject({ points: 10, label: 'Spot on!' });
+  });
 });
 
 describe('bands', () => {

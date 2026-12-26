@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  SLIDER_STEPS, DEFAULT_TIERS, toValue, toPosition, pointsForError, guessError, scoreGuess,
+  SLIDER_STEPS, SLIDER_TIERS, toValue, toPosition, pointsForError, guessError, scoreGuess,
   newHardGame, setGuess, filledCount, isComplete, isValidHardState, scoreHard, checkHardRound, band, parseGuess, readGuess,
-  openHint, isHintOpen, usedHints,
+  openHint, isHintOpen, usedHints, rescoreHard,
 } from '../src/hard.js';
 import { CATEGORIES } from '../src/categories.js';
 import { COUNTRIES } from '../data/countries.js';
@@ -42,69 +42,30 @@ describe('scoring by closeness', () => {
   const pctCat = { key: 'share', slider: { min: 0, max: 100, scale: 'linear' }, scoring: { measure: 'points' } };
   const yearsCat = { key: 'life', slider: { min: 50, max: 90, scale: 'linear' }, scoring: { measure: 'years' } };
 
-  it('follows the relative table: 10 at <=2% off down to 1 at <=100%, then 0', () => {
-    const cases = [[0, 10], [0.02, 10], [0.03, 9], [0.05, 9], [0.08, 8], [0.1, 8], [0.15, 6], [0.2, 6],
-      [0.3, 4], [0.35, 4], [0.5, 2], [0.6, 2], [0.9, 1], [1, 1], [1.01, 0], [5, 0]];
-    for (const [error, points] of cases) expect(pointsForError(DEFAULT_TIERS.relative, error), `${error}`).toBe(points);
-  });
-
-  it('follows the percentage-point table: 1, 2, 4, 7, 10, 15, 25 points off', () => {
-    const cases = [[0, 10], [1, 10], [2, 9], [4, 8], [7, 6], [10, 4], [15, 2], [25, 1], [26, 0]];
-    for (const [error, points] of cases) expect(pointsForError(DEFAULT_TIERS.points, error), `${error}`).toBe(points);
-  });
-
-  it('never scores higher further away, in any table', () => {
-    for (const type of Object.keys(DEFAULT_TIERS)) {
-      for (let e = 0; e < 30; e += 0.01) expect(pointsForError(DEFAULT_TIERS[type], e + 0.01)).toBeLessThanOrEqual(pointsForError(DEFAULT_TIERS[type], e));
-    }
-  });
-
-  it('measures log categories in percent of the real value, the same for small and big countries', () => {
-    expect(guessError(logCat, 11, 10)).toBeCloseTo(0.1);
-    expect(guessError(logCat, 880, 800)).toBeCloseTo(0.1);
-    expect(guessError(logCat, 5, 10)).toBeCloseTo(0.5); // half is 50% off
-  });
-
-  it('measures 0–100% categories in percentage points, and life expectancy in years', () => {
+  it('measures the distance on the slider, the same for small and big countries on a log slider', () => {
+    expect(guessError(logCat, 11, 10)).toBeCloseTo(guessError(logCat, 880, 800));
+    expect(guessError(logCat, 5, 10)).toBeCloseTo(guessError(logCat, 20, 10)); // half is as far off as double
+    expect(guessError(logCat, 100, 10)).toBeCloseTo(100 / 3); // 1 of the slider's 3 decades
     expect(guessError(pctCat, 30, 33)).toBeCloseTo(3);
-    expect(guessError(pctCat, 2, 1)).toBeCloseTo(1); // 1 point, not 100%
-    expect(guessError(yearsCat, 70, 73.5)).toBeCloseTo(3.5);
+    expect(guessError(yearsCat, 70, 74)).toBeCloseTo(10); // 4 of 40 years
   });
 
-  it('scores a real 0 on a log slider (Costa Rica\'s army) against the slider start', () => {
-    const military = { key: 'mil', slider: { min: 0.1, max: 50, scale: 'log' } };
-    expect(pointsForError(DEFAULT_TIERS.relative, guessError(military, 0.1, 0))).toBe(10);
-  });
-
-  it('describes closeness in words', () => {
+  it('describes closeness in words, in the category\'s own terms', () => {
     expect(scoreGuess(logCat, 10.1, 10).label).toBe('Spot on!');
-    expect(scoreGuess(logCat, 10.8, 10).label).toBe('Within 8%!');
-    expect(scoreGuess(logCat, 13, 10).label).toBe('Within 30%'); // close band: no "!"
-    expect(scoreGuess(logCat, 15, 10).label).toBe('Off by 50%'); // a miss says so
-    expect(scoreGuess(logCat, 20, 10).label).toBe('Off by 2×');
-    expect(scoreGuess(logCat, 4, 10).label).toBe('Off by 2.5×'); // under as well as over
-    expect(scoreGuess(logCat, 400, 10).label).toBe('Off by 40×');
-    expect(scoreGuess(pctCat, 30, 33).label).toBe('Within 3 points!');
-    expect(scoreGuess(pctCat, 33.5, 33).label).toBe('Spot on!');
+    expect(scoreGuess(logCat, 11.5, 10).label).toBe('Within 15%!'); // 2% of the slider: green
+    expect(scoreGuess(logCat, 14, 10).label).toBe('Within 40%'); // 4.9%: no "!"
+    expect(scoreGuess(logCat, 21, 10).label).toBe('2.1× too high');
+    expect(scoreGuess(logCat, 4, 10).label).toBe('2.5× too low');
+    expect(scoreGuess(logCat, 400, 10).label).toBe('40× too high');
+    expect(scoreGuess(pctCat, 31, 33).label).toBe('Within 2 points!');
     expect(scoreGuess(pctCat, 60, 33).label).toBe('Off by 27 points');
-    expect(scoreGuess(yearsCat, 72, 73.5).label).toBe('Within 2 years!');
+    expect(scoreGuess(yearsCat, 73, 73.5).label).toBe('Within 0.5 years!');
     expect(scoreGuess(yearsCat, 60, 73.5).label).toBe('Off by 14 years');
   });
 
   it('gives each scored guess its closeness words', () => {
-    const r = scoreHard([{ pop: 10 }], [logCat], { pop: [toPosition(logCat, 10.8)] });
-    expect(r.rows.pop.cells[0]).toMatchObject({ points: 8, band: 'great', label: 'Within 8%!' });
-  });
-
-  it('is not tipped over a threshold by slider-position rounding of a typed guess', () => {
-    // A typed value is saved as a slider position to 3 decimals, as setGuess does.
-    const viaSlider = (cat, value) => toValue(cat, Math.round(toPosition(cat, value) * 1000) / 1000);
-    const real = 4.83;
-    for (const [factor, words, points] of [[1.08, 'Within 8%!', 8], [1.1, 'Within 10%!', 8], [1.35, 'Within 35%', 4]]) {
-      const guess = viaSlider(logCat, real * factor);
-      expect(scoreGuess(logCat, guess, real).label, `${factor}`).toBe(words);
-      expect(pointsForError(DEFAULT_TIERS.relative, guessError(logCat, guess, real)), `${factor}`).toBe(points);
-    }
+    const r = scoreHard([{ pop: 10 }], [logCat], { pop: [toPosition(logCat, 11.5)] });
+    expect(r.rows.pop.cells[0]).toMatchObject({ points: 8, band: 'great', label: 'Within 15%!' });
   });
 });
 
@@ -156,10 +117,11 @@ describe('game state', () => {
       return scoreHard(countries, [linCat], s.guesses).rows.hci.cells[0].points;
     };
     expect(r(500)).toBe(10); // exact (0.5)
-    expect(r(550)).toBe(8); // 0.55: 10% off
-    expect(r(700)).toBe(2); // 0.7: 40% off
-    expect(r(1000)).toBe(1); // 1.0: 100% off
-    expect(r(0)).toBe(1); // 0: 100% off the other way
+    expect(r(510)).toBe(9); // 1% of the slider away
+    expect(r(540)).toBe(7); // 4%
+    expect(r(600)).toBe(4); // 10%
+    expect(r(400)).toBe(4); // 10% the other way
+    expect(r(0)).toBe(0); // half the slider
   });
 
   it('validates saves, rejecting classic-shaped or corrupt ones', () => {
@@ -170,6 +132,15 @@ describe('game state', () => {
     expect(isValidHardState(bad, cats, 2)).toBe(false);
   });
 
+  it('loads a save finished under older tiers, and scores its guesses by today\'s', () => {
+    const guesses = { pop: [toPosition(logCat, 20), toPosition(logCat, 100)], hci: [500, 200] };
+    const old = { guesses, status: 'done', score: 31, locked: ['pop', 'hci'] };
+    expect(isValidHardState(old, cats, 2)).toBe(true);
+    expect(rescoreHard(old, countries, cats)).toEqual({ ...old, score: 33 });
+    const playing = newHardGame(cats, 2);
+    expect(rescoreHard(playing, countries, cats)).toBe(playing);
+  });
+
   it('rejects saves made with a different set of categories', () => {
     const extraRow = newHardGame([...cats, { key: 'gdp' }], 2);
     expect(isValidHardState(extraRow, cats, 2)).toBe(false);
@@ -178,9 +149,9 @@ describe('game state', () => {
   it('bands points into colours: great 8–10, close 4–7, miss 0–3', () => {
     expect([10, 9, 8, 6, 4, 2, 1, 0].map(band))
       .toEqual(['great', 'great', 'great', 'close', 'close', 'miss', 'miss', 'miss']);
-    expect(band(pointsForError(DEFAULT_TIERS.relative, 0.1))).toBe('great');
-    expect(band(pointsForError(DEFAULT_TIERS.relative, 0.35))).toBe('close');
-    expect(band(pointsForError(DEFAULT_TIERS.relative, 0.36))).toBe('miss');
+    expect(band(pointsForError(SLIDER_TIERS, 3))).toBe('great');
+    expect(band(pointsForError(SLIDER_TIERS, 10))).toBe('close');
+    expect(band(pointsForError(SLIDER_TIERS, 10.1))).toBe('miss');
   });
 });
 

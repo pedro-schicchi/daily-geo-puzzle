@@ -3,11 +3,10 @@ import { scoringRows, bandRanges, rulesHtml } from '../src/rules.js';
 import { formatCountdown, modeCardStatus } from '../src/ui-home.js';
 
 describe('rules text', () => {
-  it('builds the scoring table from the default tiers (spec section 6)', () => {
-    expect(scoringRows().map((r) => [r.award, r.within.relative, r.within.points, r.within.years, r.band])).toEqual([
-      [10, '2%', '1', '0.5', 'great'], [9, '5%', '2', '1', 'great'], [8, '10%', '4', '2', 'great'],
-      [6, '20%', '7', '3', 'close'], [4, '35%', '10', '5', 'close'],
-      [2, '60%', '15', '8', 'miss'], [1, '100%', '25', '12', 'miss'],
+  it('builds the scoring table from the slider table (spec section 6)', () => {
+    expect(scoringRows().map((r) => [r.award, r.within, r.band])).toEqual([
+      [10, '0.75%', 'great'], [9, '1.75%', 'great'], [8, '3%', 'great'], [7, '4.5%', 'close'], [6, '6%', 'close'],
+      [5, '8%', 'close'], [4, '10%', 'close'], [3, '12.5%', 'miss'], [2, '16%', 'miss'], [1, '22%', 'miss'],
     ]);
   });
   it('names the band ranges by points', () => {

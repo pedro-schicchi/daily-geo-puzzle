@@ -1,28 +1,24 @@
 // Every category the game can ask about. Each day draws 3 of them (src/daily.js).
 //
 // ---------- Tuning how Hard mode scores a category ----------
-// A category may add
-//     scoring: { measure, tiers }
-//   measure: how far off a guess is.
-//            'relative' (the default): percent of the real value. For values that span
-//                       orders of magnitude, like population or GDP.
-//            'points':  percentage points, for 0–100% shares and per-100 rates.
-//            'years':   years, for life expectancy.
-//   tiers:   optional. [[maxError, points], ...], closest first. A guess scores the points of
-//            the first row it is within; further off than the last row scores 0. Errors are
-//            in the measure's unit: a fraction for 'relative' (0.1 = 10%), else points or years.
-//            Rows go from 10 points down, errors growing and points falling each row (a test
-//            checks every category). Leave it out to use the measure's default table,
-//            DEFAULT_TIERS in src/hard.js.
-// The colours and words come from the points (BANDS in hard.js: 8–10 green, 4–7 yellow,
-// 0–3 red), so a retuned category needs nothing else changed.
-//
-// Example: gentler tiers for Internet users, if players find 4 points off too strict for green:
-//     scoring: {
-//       measure: 'points',
-//       tiers: [[2, 10], [4, 9], [6, 8], [10, 6], [15, 4], [20, 2], [30, 1]],
-//     },
-// (Not applied: every category uses its measure's default table today.)
+// Every category scores a guess by how far it is from the real value on the slider, as a share
+// of the slider's width (SLIDER_TIERS in src/hard.js). So the slider's range is part of the
+// difficulty: a wider range makes the same miss cover less of the track. Each category has
+//     scoring: { measure, profile, tiers, rationale }
+//   measure: how the miss is put into words; it never changes the points.
+//            'relative' (the default): "Within 60%", "2.1× too high", for values that span
+//                       orders of magnitude (log sliders) and other ratios.
+//            'points':  "Within 8 points", for 0–100% shares and per-100 rates.
+//            'years':   "Within 2 years", for life expectancy.
+//   profile: optional: 'strict', 'standard' (the default) or 'lenient'. Narrows or widens the
+//            default table (PROFILES in src/hard.js), to make one category harder or easier.
+//   tiers:   optional, and better avoided: a whole table of its own, [[maxDistance, points], ...],
+//            closest first, distances in % of the slider. Wins over profile. Rows go from 10
+//            points down, distances growing and points falling each row (a test checks).
+//   rationale: why, in one line. The numbers behind it are in docs/scoring-log.md, which must
+//            be updated with any change here (a test checks). How to: CLAUDE.md.
+// The colours come from the points (BANDS in hard.js: 8–10 green, 4–7 amber, 0–3 red), so a
+// retuned category needs nothing else changed.
 
 // `key` matches a field in data/countries.json (built by scripts/build_game_data.py).
 // Classic: higher value = higher in the order (top of the list is "rank 1").
@@ -38,7 +34,7 @@
 //            from DEFAULT_ANCHORS. The tip compares with the first, or the backup when the first
 //            is in today's puzzle or has no data. Chosen near the middle of the slider, so the
 //            comparison is a reference point, not a near-answer.
-// `scoring`: how Hard mode scores a guess (see "Tuning" above). Default: relative, default tiers.
+// `scoring`: how Hard mode scores a guess (see "Tuning" above).
 // `base`:    what one unit of the data is worth. Hard mode reads a bare typed number in the
 //            data's unit ("67" people = 67 M) and k / M / B / T suffixes as absolute amounts
 //            ("1.4B" people = 1,400 M).
@@ -60,6 +56,7 @@ export const CATEGORIES = [
     hint: 'Most people at the top',
     format: (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)} B` : `${number(m, 1)} M`),
     slider: { min: 1, max: 2000, scale: 'log' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1e6,
   },
   {
@@ -71,6 +68,7 @@ export const CATEGORIES = [
     // Two decimals: values bunch between 1 and 3, and Hard's "Within 9%" needs 1.55 vs 1.68, not 1.5 vs 1.7.
     format: (v) => v.toFixed(2),
     slider: { min: 0, max: 7, scale: 'linear' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1,
   },
 
@@ -87,6 +85,7 @@ export const CATEGORIES = [
       return `${number(km2, 0)} km²`;
     },
     slider: { min: 500, max: 20_000_000, scale: 'log' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1,
   },
 
@@ -99,6 +98,7 @@ export const CATEGORIES = [
     hint: 'Largest economy at the top',
     format: dollarsBn,
     slider: { min: 1, max: 40_000, scale: 'log' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1e9,
   },
   {
@@ -109,6 +109,7 @@ export const CATEGORIES = [
     hint: 'Richest per person at the top',
     format: (usd) => `$${number(Math.round(usd), 0)}`,
     slider: { min: 100, max: 200_000, scale: 'log' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1,
   },
   {
@@ -119,6 +120,7 @@ export const CATEGORIES = [
     hint: 'Biggest exporter at the top',
     format: dollarsBn,
     slider: { min: 0.1, max: 5000, scale: 'log' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1e9,
   },
   {
@@ -129,7 +131,7 @@ export const CATEGORIES = [
     hint: 'Highest share of jobs at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
-    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
+    scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
     base: 1,
   },
   {
@@ -141,6 +143,7 @@ export const CATEGORIES = [
     format: percent,
     // Log: most countries spend 0.5–3%, a few far more (Ukraine ~40%). Costa Rica's 0% sits at the start.
     slider: { min: 0.1, max: 50, scale: 'log' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1,
   },
   {
@@ -151,6 +154,7 @@ export const CATEGORIES = [
     hint: 'Highest share of GDP at the top',
     format: percent,
     slider: { min: 0.01, max: 100, scale: 'log' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1,
   },
 
@@ -163,7 +167,7 @@ export const CATEGORIES = [
     hint: 'Longest lives at the top',
     format: (years) => `${years.toFixed(1)} yrs`,
     slider: { min: 50, max: 90, scale: 'linear' },
-    scoring: { measure: 'years' }, // everyone lives 55–85 years, so percent off would be too easy
+    scoring: { measure: 'years', rationale: 'standard: scored by slider distance like every category; misses said in years' },
     base: 1,
   },
   {
@@ -174,6 +178,7 @@ export const CATEGORIES = [
     hint: 'Most deaths per 100,000 people at the top',
     format: per100k,
     slider: { min: 1, max: 100, scale: 'log' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1,
   },
 
@@ -186,7 +191,7 @@ export const CATEGORIES = [
     hint: 'Highest share of people online at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
-    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
+    scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
     base: 1,
   },
   {
@@ -198,7 +203,7 @@ export const CATEGORIES = [
     format: (v) => `${Math.round(v)} per 100`,
     // Often above 100: many people have several SIMs.
     slider: { min: 0, max: 250, scale: 'linear' },
-    scoring: { measure: 'points' }, // a per-100 rate, scored like a percentage: 110 vs 125 is 15 points off
+    scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
     base: 1,
   },
   {
@@ -209,7 +214,7 @@ export const CATEGORIES = [
     hint: 'Highest share of seats at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
-    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
+    scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
     base: 1,
   },
   {
@@ -220,6 +225,7 @@ export const CATEGORIES = [
     hint: 'Most murders per 100,000 people at the top',
     format: per100k,
     slider: { min: 0.05, max: 100, scale: 'log' },
+    scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
     base: 1,
   },
 
@@ -232,7 +238,7 @@ export const CATEGORIES = [
     hint: 'Most forested at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
-    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
+    scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
     base: 1,
   },
   {
@@ -243,7 +249,7 @@ export const CATEGORIES = [
     hint: 'Highest share of land at the top',
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
-    scoring: { measure: 'points' }, // a 0–100% share: scored by percentage points off
+    scoring: { measure: 'points', profile: 'strict', rationale: 'strict: the countries only use 60% of the 0–100% slider, which made it the easiest category' },
     base: 1,
   },
 ];

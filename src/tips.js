@@ -3,7 +3,7 @@
 // reads the answer of the row it's in (today's countries can't be anchors at all). Each category
 // compares with one fixed country (its tipAnchors), so the reference point never moves.
 
-import { measureOf } from './hard.js';
+import { measureOf, comparesByRatio } from './hard.js';
 
 /** Well-known countries a category's `tipAnchors` are chosen from, by iso2. */
 export const DEFAULT_ANCHORS = ['US', 'CN', 'IN', 'BR', 'RU', 'JP', 'DE', 'GB', 'FR', 'IT', 'ES', 'MX', 'CA', 'AU', 'NG', 'EG', 'ZA', 'NL', 'CH'];
@@ -24,7 +24,7 @@ export function scalePosition(category, value) {
  */
 export function usableAnchors(category, pool, exclude = []) {
   const banned = new Set(exclude.map((c) => c.toUpperCase()));
-  const relative = measureOf(category) === 'relative';
+  const relative = comparesByRatio(category);
   return (category.tipAnchors ?? [])
     .filter((iso2) => !banned.has(iso2))
     .map((iso2) => pool.find((c) => c.iso2 === iso2))
@@ -58,7 +58,7 @@ export function tipParts(category, guess, anchor) {
   const name = anchor.name;
   const measure = measureOf(category);
 
-  if (measure !== 'relative') {
+  if (!comparesByRatio(category)) {
     const diff = Math.round(guess - anchor.value);
     const unit = measure === 'years' ? 'year' : 'point';
     if (Math.abs(guess - anchor.value) < 0.5 || diff === 0) return { lead: `${value} is`, comparison: `about ${name}'s level` };

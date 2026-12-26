@@ -8,10 +8,10 @@ const countries = [{ pop: 100 }, { pop: 100 }, { pop: 100 }, { pop: 100 }];
 
 describe('share grid', () => {
   it('colours Hard guesses by each cell\'s band', () => {
-    // 5% off (9 pts), 20% off (6 pts), 35% off (4 pts), 50% off (2 pts)
-    const guesses = { pop: [105, 120, 135, 150].map((v) => toPosition(pop, v)) };
+    // 5% off (10 pts), 35% off (7 pts), 50% off (5 pts), 2× off (3 pts)
+    const guesses = { pop: [105, 135, 150, 200].map((v) => toPosition(pop, v)) };
     const text = shareHard(7, scoreHard(countries, [pop], guesses), [pop], 'https://example.test/');
-    expect(text).toBe('Daily Geo #7 (Hard): 21/40\n🟩🟨🟨🟥\nhttps://example.test/');
+    expect(text).toBe('Daily Geo #7 (Hard): 26/40\n🟩🟨🟨🟥\nhttps://example.test/');
   });
 
   it('colours Classic by distance from the true rank', () => {
@@ -24,9 +24,9 @@ describe('share grid', () => {
   });
 
   it('marks a Hard day where any comparison tip was opened with 💡 after the score', () => {
-    const guesses = { pop: [105, 120, 135, 150].map((v) => toPosition(pop, v)) };
+    const guesses = { pop: [105, 135, 150, 200].map((v) => toPosition(pop, v)) };
     const result = scoreHard(countries, [pop], guesses);
-    expect(shareHard(7, result, [pop], 'u', { hints: true })).toBe('Daily Geo #7 (Hard): 21/40 💡\n🟩🟨🟨🟥\nu');
-    expect(shareHard(7, result, [pop], 'u', { hints: false })).toBe('Daily Geo #7 (Hard): 21/40\n🟩🟨🟨🟥\nu');
+    expect(shareHard(7, result, [pop], 'u', { hints: true })).toBe('Daily Geo #7 (Hard): 26/40 💡\n🟩🟨🟨🟥\nu');
+    expect(shareHard(7, result, [pop], 'u', { hints: false })).toBe('Daily Geo #7 (Hard): 26/40\n🟩🟨🟨🟥\nu');
   });
 });

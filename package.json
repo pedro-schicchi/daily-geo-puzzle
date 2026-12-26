@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "simulate": "node scripts/simulate-scoring.js",
-    "calibrate": "node scripts/calibrate.js"
+    "calibrate": "node scripts/calibrate.js",
+    "buckets": "node scripts/bucket-table.js"
   },
   "devDependencies": {
     "vite": "^8.4.1",

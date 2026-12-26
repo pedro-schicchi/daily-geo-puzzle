@@ -23,7 +23,7 @@ export function bandRanges() {
  */
 export function rulesHtml({ countries, rounds }) {
   const [right, oneOff] = POINTS_BY_DISTANCE;
-  const classicRound = countries * right;
+  const easyRound = countries * right;
   const hardRound = countries * MAX_CELL_POINTS;
   const [great, close, miss] = bandRanges();
   const rows = scoringRows().map((r) =>
@@ -31,12 +31,12 @@ export function rulesHtml({ countries, rounds }) {
   return `
     <p class="muted">Every day at midnight there's a new puzzle: ${rounds} categories, and two sets of ${countries} countries, one for each mode. Everyone gets the same puzzle.</p>
 
-    <h3>Classic: put them in order</h3>
+    <h3>Easy: put them in order</h3>
     <ol>
       <li>Each round is one category, like <b>Population</b>.</li>
       <li>Drag the ${countries} countries into order, highest at the top. With a keyboard, focus a country and press <kbd>↑</kbd> <kbd>↓</kbd>.</li>
       <li>Press <b>Check</b> to lock the round. Locked rounds can't change.</li>
-      <li>Right spot: <b>${plural(right, 'point')}</b>. One place off: <b>${plural(oneOff, 'point')}</b>. Up to ${classicRound} a round, ${classicRound * rounds} a day.</li>
+      <li>Right spot: <b>${plural(right, 'point')}</b>. One place off: <b>${plural(oneOff, 'point')}</b>. Up to ${easyRound} a round, ${easyRound * rounds} a day.</li>
     </ol>
 
     <h3>Hard: guess the real numbers</h3>
@@ -58,7 +58,7 @@ export function rulesHtml({ countries, rounds }) {
     <p class="rules-note">Points count how far your guess is from the real value <b>on the slider</b>, as a share of its width, the same in every category: a miss that looks small scores well. The words after Check say the miss in the category's own terms: <b>how many times</b> too high or low (“Within 60%”), <b>percentage points</b> for shares, <b>years</b> for life expectancy.</p>
 
     <h3>Colours</h3>
-    <p class="legend"><span><i class="great"></i>Green: ${great} points (Classic: right spot)</span><span><i class="close"></i>Amber: ${close} (one off)</span><span><i class="miss"></i>Red: ${miss} (further)</span></p>
+    <p class="legend"><span><i class="great"></i>Green: ${great} points (Easy: right spot)</span><span><i class="close"></i>Amber: ${close} (one off)</span><span><i class="miss"></i>Red: ${miss} (further)</span></p>
 
     <h3>Streaks and other days</h3>
     <p>Finish today's puzzle to grow your streak; each mode keeps its own. Puzzles from other days are for fun and don't count.</p>

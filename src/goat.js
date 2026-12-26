@@ -67,7 +67,7 @@ export function roundLine(mood, spotOn) {
 /** What Topo muses beside a round that isn't checked yet (the desktop aside). */
 export function thinkingLine(modeKey, countries) {
   const [a, b] = countries.map((c) => c.name);
-  return modeKey === 'classic'
+  return modeKey === 'easy'
     ? `${a} or ${b} on top? I always mix those two up.`
     : `Not sure about ${b}? Trust your gut: close still scores.`;
 }

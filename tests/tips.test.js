@@ -107,7 +107,7 @@ describe('each category\'s anchors', () => {
     let without = 0;
     for (let n = 1; n <= 730; n++) {
       const p = pickPuzzle(COUNTRIES, CATEGORIES, n, { countryCount: 4, categoryCount: 3 });
-      const today = [...p.classic, ...p.hard].map((x) => x.iso2);
+      const today = [...p.easy, ...p.hard].map((x) => x.iso2);
       for (const c of p.categories) {
         days += 1;
         const anchor = tipAnchor(c, COUNTRIES, today);

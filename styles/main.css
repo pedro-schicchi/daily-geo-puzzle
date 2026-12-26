@@ -381,7 +381,7 @@ main {
 .flag-svg { width: var(--flag-width); height: var(--flag-height); object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px var(--color-line); }
 .flag-emoji { width: var(--flag-width); font-size: var(--flag-height); line-height: 1; text-align: center; }
 
-/* ---------- Classic: draggable list ---------- */
+/* ---------- Easy: draggable list ---------- */
 .list-end { padding: 0 var(--space-2) var(--space-2); }
 .rank-list + .list-end { padding: var(--space-2) var(--space-2) 0; }
 .rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
@@ -632,7 +632,7 @@ main {
 .goat-line { font-size: var(--text-sm); color: var(--color-ink-muted); margin-top: var(--space-1); }
 
 /* ---------- Reveal after Check (reveal.js adds .is-revealing for its length) ----------
-   Rows go one by one, --stagger apart (--i is each row's order): Classic rows flood with their
+   Rows go one by one, --stagger apart (--i is each row's order): Easy rows flood with their
    band and the points pop; Hard markers slide from the guess to the real value, the band tint
    fills in behind and the pill pops. Then Topo pops in. Reduced motion: never added. */
 @property --tint { syntax: "<number>"; inherits: true; initial-value: 1; }

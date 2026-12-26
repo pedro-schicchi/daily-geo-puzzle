@@ -76,7 +76,7 @@ function shuffled(items, random) {
 /**
  * The day's puzzle, the same on every device:
  *   categories: `categoryCount` categories, each from a different `group` where possible.
- *   classic / hard: `countryCount` countries each, never the same country in both (Classic's
+ *   easy / hard: `countryCount` countries each, never the same country in both (Easy's
  *   results reveal real values). Only countries with data for all the day's categories qualify.
  *
  * Note: it's computed from the data, so refreshing data/countries.json can change past puzzles.
@@ -94,7 +94,7 @@ export function pickPuzzle(countries, categories, number, { countryCount = 4, ca
 
   const eligible = countries.filter((c) => chosen.every(({ key }) => typeof c[key] === 'number'));
   const drawn = shuffled(eligible, random).slice(0, countryCount * 2);
-  return { categories: chosen, classic: drawn.slice(0, countryCount), hard: drawn.slice(countryCount) };
+  return { categories: chosen, easy: drawn.slice(0, countryCount), hard: drawn.slice(countryCount) };
 }
 
 /** Milliseconds until local midnight, for the "next puzzle in" countdown. */

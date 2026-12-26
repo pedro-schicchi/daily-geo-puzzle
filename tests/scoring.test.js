@@ -186,7 +186,7 @@ describe('result shape', () => {
     expect(Object.keys(row(100, 100)).sort()).toEqual(['band', 'cells', 'max', 'points']);
   });
 
-  it('gives Classic cells and rows the same band names, without changing its points', () => {
+  it('gives Easy cells and rows the same band names, without changing its points', () => {
     const countries = [{ v: 4 }, { v: 3 }, { v: 2 }, { v: 1 }];
     const cats = [{ key: 'v' }];
     const perfect = scoreBoard(countries, cats, { v: [1, 2, 3, 4] }).rows.v;

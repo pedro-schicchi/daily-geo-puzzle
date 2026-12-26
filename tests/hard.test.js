@@ -124,7 +124,7 @@ describe('game state', () => {
     expect(r(0)).toBe(0); // half the slider
   });
 
-  it('validates saves, rejecting classic-shaped or corrupt ones', () => {
+  it('validates saves, rejecting Easy-shaped or corrupt ones', () => {
     expect(isValidHardState(newHardGame(cats, 2), cats, 2)).toBe(true);
     expect(isValidHardState({ status: 'playing', picks: {} }, cats, 2)).toBe(false);
     const bad = newHardGame(cats, 2);

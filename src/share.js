@@ -1,5 +1,5 @@
 // Both modes give every cell a band ('great' | 'close' | 'miss': hard.js BANDS for Hard,
-// game.js cellBand for Classic), so the grid is one path: one square per cell's band.
+// game.js cellBand for Easy), so the grid is one path: one square per cell's band.
 const SQUARE = { great: '🟩', close: '🟨', miss: '🟥' };
 
 // A 💡 after the score tells friends a comparison tip was opened that day (Hard only).
@@ -11,8 +11,8 @@ function build(title, result, categories, url, hints = false) {
 const pageUrl = () => `${location.origin}${location.pathname}`;
 
 /** One emoji row per category, one square per country. */
-export function shareClassic(number, result, categories, url = pageUrl()) {
-  return build(`Daily Geo #${number}`, result, categories, url);
+export function shareEasy(number, result, categories, url = pageUrl()) {
+  return build(`Daily Geo #${number} (Easy)`, result, categories, url);
 }
 
 /** { hints }: true when any comparison tip was opened that day. */

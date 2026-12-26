@@ -1,4 +1,4 @@
-// Page pieces shared by every mode, plus the Classic page. Hard mode's page is in ui-hard.js.
+// Page pieces shared by every mode, plus the Easy page. Hard mode's page is in ui-hard.js.
 // Reads state, draws it; no game rules here.
 //
 // Both modes are a short form: one page per category of the day, with the day's countries
@@ -81,7 +81,7 @@ export function pageHeader(cat, page, pageCount, hint) {
 
 /**
  * Flag, then the country name with a second line underneath: its capital, or what the
- * caller passes instead (a checked Classic row shows the real value there).
+ * caller passes instead (a checked Easy row shows the real value there).
  */
 export function countryLabel(country, below = country.capital) {
   return el('span', { className: 'country-label' },
@@ -104,7 +104,7 @@ export function svgIcon(viewBox, parts, attrs = {}) {
   return svg;
 }
 
-/** The six-dot drag grip of a Classic row. */
+/** The six-dot drag grip of an Easy row. */
 const gripIcon = () => svgIcon('0 0 20 20',
   [[7, 5], [13, 5], [7, 10], [13, 10], [7, 15], [13, 15]].map(([cx, cy]) => ['circle', { cx, cy, r: 1.6 }]),
   { fill: 'currentColor' });
@@ -127,8 +127,8 @@ export function roundScore(row, spotOn = []) {
   return block;
 }
 
-/** Classic: the countries put in their right spot in a checked round. */
-export function classicSpotOn(result, cat, countries) {
+/** Easy: the countries put in their right spot in a checked round. */
+export function easySpotOn(result, cat, countries) {
   return result.rows[cat.key].cells.flatMap((cell, i) => (cell.band === 'great' ? [countries[i].name] : []));
 }
 
@@ -167,10 +167,10 @@ export function renderPager({ categories, page, state, current, canCheck, progre
 }
 
 /**
- * Classic page: the day's countries in the player's order for one category.
+ * Easy page: the day's countries in the player's order for one category.
  * While playing, items are dragged (see sortable.js) or moved with the arrow keys.
  */
-export function renderClassic(state, countries, categories, page) {
+export function renderEasy(state, countries, categories, page) {
   const result = scoreBoard(countries, categories, state.picks);
   const cat = categories[page];
   const done = isLocked(state, cat.key); // this round is checked: show the answers
@@ -202,7 +202,7 @@ export function renderClassic(state, countries, categories, page) {
 
   fill($('page'),
     pageHeader(cat, page, categories.length, done ? 'Your order, with the real ranks' : `${cat.hint}. Drag to reorder.`),
-    done ? roundScore(result.rows[cat.key], classicSpotOn(result, cat, countries)) : null,
+    done ? roundScore(result.rows[cat.key], easySpotOn(result, cat, countries)) : null,
     el('p', { className: 'list-end eyebrow' }, '▲ Highest'),
     el('ol', { className: 'rank-list' }, ...items),
     el('p', { className: 'list-end eyebrow' }, '▼ Lowest'));
@@ -216,8 +216,8 @@ export function renderClassic(state, countries, categories, page) {
   return result;
 }
 
-/** Legend for Classic's colours (game.js cellBand: great, close, miss), used by the final summary. */
-export const CLASSIC_LEGEND = ['exact', 'one off', 'further'];
+/** Legend for Easy's colours (game.js cellBand: great, close, miss), used by the final summary. */
+export const EASY_LEGEND = ['exact', 'one off', 'further'];
 
 /** The verdict line under the final score. */
 export function verdict(ratio) {

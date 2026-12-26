@@ -11,10 +11,12 @@ import {
   openHint, usedHints, rescoreHard,
 } from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
-import { loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll } from './storage.js';
 import {
-  renderChrome, renderClassic, showMessage, renderStats, startCountdown, CLASSIC_LEGEND,
-  longDate, liveStreak, renderStreakChip, openDatePicker, classicSpotOn,
+  loadProgress, saveProgress, loadStats, recordResult, loadSetting, saveSetting, clearAll, migrateStorage,
+} from './storage.js';
+import {
+  renderChrome, renderEasy, showMessage, renderStats, startCountdown, EASY_LEGEND,
+  longDate, liveStreak, renderStreakChip, openDatePicker, easySpotOn,
 } from './ui.js';
 import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn, setTipContext } from './ui-hard.js';
 import { playReveal, stopReveal } from './reveal.js';
@@ -24,12 +26,13 @@ import { rulesHtml } from './rules.js';
 import { renderSummary } from './ui-results.js';
 import { renderAside } from './ui-aside.js';
 import { makeSortable } from './sortable.js';
-import { shareClassic, shareHard, share } from './share.js';
+import { shareEasy, shareHard, share } from './share.js';
 
 const PER_DAY = 4; // countries per mode
 const CATEGORIES_PER_DAY = 3; // = pages
 const params = new URLSearchParams(location.search);
 if (params.has('reset')) clearAll();
+migrateStorage(); // saves from before Classic was renamed Easy (storage.js)
 
 const date = getPlayDate();
 const key = dateKey(date);
@@ -51,23 +54,23 @@ if (params.has('date') && params.get('date') !== key) {
 const puzzle = pickPuzzle(COUNTRIES, CATEGORIES, number, { countryCount: PER_DAY, categoryCount: CATEGORIES_PER_DAY });
 const categories = puzzle.categories;
 // Hard's comparison tips may name any well-known country except today's (that would give answers away).
-setTipContext(COUNTRIES, [...puzzle.classic, ...puzzle.hard].map((c) => c.iso2));
+setTipContext(COUNTRIES, [...puzzle.easy, ...puzzle.hard].map((c) => c.iso2));
 
 const MODES = {
-  classic: {
-    label: 'Classic',
+  easy: {
+    label: 'Easy',
     title: 'Put them in order',
     max: maxScore(CATEGORIES_PER_DAY, PER_DAY),
     asideNote: `Right spot ${POINTS_BY_DISTANCE[0]} pts · one off ${POINTS_BY_DISTANCE[1]} pt · up to ${maxScore(CATEGORIES_PER_DAY, PER_DAY)} today`,
-    countries: puzzle.classic,
+    countries: puzzle.easy,
     fresh: () => newGame(categories, PER_DAY),
     isValid: (s) => isValidState(s, categories, PER_DAY),
     onLoad: (s) => s,
-    render: (s, c, page) => renderClassic(s, c, categories, page),
+    render: (s, c, page) => renderEasy(s, c, categories, page),
     check: (s, key, c) => checkRound(s, key, c, categories),
-    legend: CLASSIC_LEGEND,
-    spotOn: (r, cat) => classicSpotOn(r, cat, puzzle.classic),
-    shareText: (r) => shareClassic(number, r, categories),
+    legend: EASY_LEGEND,
+    spotOn: (r, cat) => easySpotOn(r, cat, puzzle.easy),
+    shareText: (r) => shareEasy(number, r, categories),
   },
   hard: {
     label: 'Hard',
@@ -159,7 +162,7 @@ function showView(next) {
 
 /** Opens a mode: its next unchecked round, or its results once done. { home } stays on home. */
 function switchMode(next, { home = false } = {}) {
-  mode = MODES[next] ? next : 'classic';
+  mode = MODES[next] ? next : 'easy';
   saveSetting('mode', mode);
   const saved = loadProgress(key, mode);
   state = current().isValid(saved) ? saved : current().fresh();
@@ -237,7 +240,10 @@ rulesDialog.addEventListener('click', (event) => {
 });
 
 // Home sits in front of the game; a ?mode= link still opens that mode straight away.
-switchMode(params.get('mode') ?? loadSetting('mode', 'classic'), { home: !params.has('mode') });
+// Links from before the rename say ?mode=classic for the ranking game, now Easy.
+const MODE_ALIASES = { classic: 'easy' };
+const asked = params.get('mode');
+switchMode(MODE_ALIASES[asked] ?? asked ?? loadSetting('mode', 'easy'), { home: !params.has('mode') });
 
 // First visit: show the rules once.
 if (!loadSetting('seenRules', false)) {
@@ -275,19 +281,19 @@ document.getElementById('steps').addEventListener('click', (event) => {
 document.getElementById('back-btn').addEventListener('click', () => goToPage(page - 1));
 document.getElementById('next-btn').addEventListener('click', () => goToPage(page + 1));
 
-// Classic: drag a country to a new place in the list.
+// Easy: drag a country to a new place in the list.
 function moveOnPage(from, to) {
-  if (mode !== 'classic') return;
+  if (mode !== 'easy') return;
   update(moveCountry(state, categories[page].key, from, to));
   draw();
 }
 makeSortable(pageEl, '.rank-item[data-draggable]', moveOnPage);
 
-// Classic: up / down arrows move the focused country, so it works without a mouse too.
+// Easy: up / down arrows move the focused country, so it works without a mouse too.
 pageEl.addEventListener('keydown', (event) => {
   const item = event.target.closest('.rank-item[data-draggable]');
   const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-  if (!item || !step || mode !== 'classic') return;
+  if (!item || !step || mode !== 'easy') return;
   event.preventDefault();
   const from = Number(item.dataset.position);
   const to = Math.min(PER_DAY - 1, Math.max(0, from + step));

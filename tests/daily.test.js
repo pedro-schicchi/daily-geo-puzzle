@@ -32,19 +32,19 @@ describe('pickPuzzle', () => {
 
   it('gives 3 categories from different groups and 4 + 4 different countries, every day for two years', () => {
     for (let n = -5; n < 730; n++) {
-      const { categories, classic, hard } = day(n);
+      const { categories, easy, hard } = day(n);
       expect(categories).toHaveLength(3);
       expect(new Set(categories.map((c) => c.group)).size).toBe(3);
-      expect(classic).toHaveLength(4);
+      expect(easy).toHaveLength(4);
       expect(hard).toHaveLength(4);
-      expect(new Set([...classic, ...hard]).size).toBe(8); // no country in both modes
+      expect(new Set([...easy, ...hard]).size).toBe(8); // no country in both modes
     }
   });
 
   it('only picks countries that have data for all of the day\'s categories', () => {
     for (let n = 1; n < 730; n++) {
-      const { categories, classic, hard } = day(n);
-      for (const country of [...classic, ...hard]) {
+      const { categories, easy, hard } = day(n);
+      for (const country of [...easy, ...hard]) {
         for (const { key } of categories) expect(typeof country[key], `#${n} ${country.name}.${key}`).toBe('number');
       }
     }
@@ -55,7 +55,7 @@ describe('pickPuzzle', () => {
   });
 
   it('changes from day to day, and uses every category', () => {
-    const summary = (n) => [...day(n).categories.map((c) => c.key), ...day(n).classic.map((c) => c.name)].join();
+    const summary = (n) => [...day(n).categories.map((c) => c.key), ...day(n).easy.map((c) => c.name)].join();
     expect(new Set(Array.from({ length: 100 }, (_, i) => summary(i + 1))).size).toBe(100);
     const used = new Set(Array.from({ length: 365 }, (_, i) => day(i + 1).categories.map((c) => c.key)).flat());
     expect(used.size).toBe(CATEGORIES.length);

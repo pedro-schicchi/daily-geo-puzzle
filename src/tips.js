@@ -19,7 +19,7 @@ export function scalePosition(category, value) {
  * A category's anchors that can be used today, in order of preference: its `tipAnchors`
  * (first choice, backup), minus countries without data for it, minus every country in
  * today's puzzle.
- *   pool: all countries; exclude: iso2 codes of today's Classic and Hard countries
+ *   pool: all countries; exclude: iso2 codes of today's countries in every mode
  * Returns [{ iso2, name, value, position }].
  */
 export function usableAnchors(category, pool, exclude = []) {

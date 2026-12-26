@@ -2,10 +2,10 @@
 
 A daily geography game with two modes, each with its own 4 countries per day (never overlapping):
 
-- **Classic:** rank the countries 1–4 across population, human capital, area, capital size and GDP. Exact rank = 3 pts, one off = 1 pt, 60 max.
+- **Easy** (called Classic until December 2026): rank the 4 countries. Exact rank = 3 pts, one off = 1 pt, 36 max.
 - **Hard:** guess the real number with a slider (log scale where values span orders of magnitude). Up to 10 pts per slider, 200 max. Scoring and slider ranges are tunable in `src/hard.js` and `src/categories.js`.
 
-Open a mode directly with `?mode=hard` or `?mode=classic`. Plain JavaScript, with Vite for the dev server and builds and Vitest for tests.
+Open a mode directly with `?mode=easy` or `?mode=hard` (old `?mode=classic` links open Easy). Plain JavaScript, with Vite for the dev server and builds and Vitest for tests.
 
 ## Commands
 
@@ -39,12 +39,12 @@ Each day (`src/daily.js`, seeded by the puzzle number, so the same for everyone)
 
 - **3 categories** from `src/categories.js`, each from a different group (People, Economy,
   Geography, Health, Society, Environment). Both modes play the same 3.
-- **4 countries for Classic and 4 different ones for Hard**, only from countries that have
-  data for all 3 categories. (Classic's results show real values, so the modes never share
+- **4 countries for Easy and 4 different ones for Hard**, only from countries that have
+  data for all 3 categories. (Each mode's results show real values, so the modes never share
   a country.)
 
 Each category is one round, checked one at a time; after the last, a results screen.
-**Classic:** drag the countries into order (or move the focused one with the arrow keys).
+**Easy:** drag the countries into order (or move the focused one with the arrow keys).
 **Hard:** a slider (or typed number) per country. Every category scores by how far
 the guess is from the real value on the slider, as a share of its width: 10 within 0.75%, down to 1
 within 22%. A miss that looks small scores well in every category. The words after Check say the
@@ -64,10 +64,10 @@ styles/main.css       all styling (light + dark)
 src/main.js           entry point: wires everything together
 src/daily.js          date -> puzzle number -> today's categories and countries (seeded random)
 src/categories.js     every category: label, group, number format, slider scale and range
-src/game.js           Classic: ordering + scoring rules (pure logic, no DOM)
+src/game.js           Easy: ordering + scoring rules (pure logic, no DOM)
 src/hard.js           Hard: slider mapping, typed guesses, scoring (pure logic, no DOM)
 src/storage.js        saved progress + stats (localStorage)
-src/ui.js             shared page parts (steps, Back / Next) + Classic page
+src/ui.js             shared page parts (steps, Back / Next) + Easy page
 src/ui-hard.js        Hard page (sliders)
 src/sortable.js       drag-to-reorder, mouse and touch
 src/share.js          share text / share sheet

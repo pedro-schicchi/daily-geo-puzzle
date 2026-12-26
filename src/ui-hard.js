@@ -15,7 +15,7 @@ let tipPool = [];
 let tipExclude = [];
 const anchorCache = new Map(); // category key -> today's anchor (or null)
 
-/** pool: every country; exclude: iso2 of today's Classic and Hard countries. */
+/** pool: every country; exclude: iso2 of today's countries in every mode. */
 export function setTipContext(pool, exclude) {
   tipPool = pool;
   tipExclude = exclude;

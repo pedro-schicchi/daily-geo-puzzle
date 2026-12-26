@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shareHard, shareClassic } from '../src/share.js';
+import { shareHard, shareEasy } from '../src/share.js';
 import { scoreHard, toPosition } from '../src/hard.js';
 import { scoreBoard } from '../src/game.js';
 
@@ -14,13 +14,13 @@ describe('share grid', () => {
     expect(text).toBe('Daily Geo #7 (Hard): 26/40\n🟩🟨🟨🟥\nhttps://example.test/');
   });
 
-  it('colours Classic by distance from the true rank', () => {
+  it('colours Easy by distance from the true rank', () => {
     // True ranks 1, 3, 2, 4. Picks 1, 4, 2, 3: right spot, one off, right spot, one off.
     const board = [{ pop: 4 }, { pop: 2 }, { pop: 3 }, { pop: 1 }];
     const result = scoreBoard(board, [pop], { pop: [1, 4, 2, 3] });
-    expect(shareClassic(3, result, [pop], 'u')).toBe('Daily Geo #3: 8/12\n🟩🟨🟩🟨\nu');
+    expect(shareEasy(3, result, [pop], 'u')).toBe('Daily Geo #3 (Easy): 8/12\n🟩🟨🟩🟨\nu');
     const far = scoreBoard(board, [pop], { pop: [4, 3, 2, 1] }); // 3, 0, 0, 3 off
-    expect(shareClassic(3, far, [pop], 'u')).toBe('Daily Geo #3: 6/12\n🟥🟩🟩🟥\nu');
+    expect(shareEasy(3, far, [pop], 'u')).toBe('Daily Geo #3 (Easy): 6/12\n🟥🟩🟩🟥\nu');
   });
 
   it('marks a Hard day where any comparison tip was opened with 💡 after the score', () => {

@@ -65,7 +65,7 @@ describe('pointsTable (desktop aside)', () => {
 describe('thinkingLine', () => {
   const countries = [{ name: 'Nigeria' }, { name: 'Brazil' }, { name: 'Japan' }];
   it('muses about the day\'s countries', () => {
-    expect(thinkingLine('classic', countries)).toBe('Nigeria or Brazil on top? I always mix those two up.');
+    expect(thinkingLine('easy', countries)).toBe('Nigeria or Brazil on top? I always mix those two up.');
     expect(thinkingLine('hard', countries)).toBe('Not sure about Brazil? Trust your gut: close still scores.');
   });
 });

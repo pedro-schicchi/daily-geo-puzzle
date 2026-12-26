@@ -21,7 +21,7 @@
 // retuned category needs nothing else changed.
 
 // `key` matches a field in data/countries.json (built by scripts/build_game_data.py).
-// Classic: higher value = higher in the order (top of the list is "rank 1").
+// Easy: higher value = higher in the order (top of the list is "rank 1").
 //
 // `group`:   a day never draws two categories from the same group, so it doesn't get
 //            e.g. GDP, GDP per capita and exports together.

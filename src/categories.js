@@ -2,7 +2,7 @@
 //
 // ---------- Tuning how Hard mode scores a category ----------
 // Every category scores a guess by how far it is from the real value on the slider, as a share
-// of the slider's width (SLIDER_TIERS in src/hard.js). So the slider's range is part of the
+// of the slider's width (hard.tiers in src/scoring-config.js). So the slider's range is part of the
 // difficulty: a wider range makes the same miss cover less of the track. Each category has
 //     scoring: { measure, profile, tiers, rationale }
 //   measure: how the miss is put into words; it never changes the points.
@@ -11,13 +11,13 @@
 //            'points':  "Within 8 points", for 0–100% shares and per-100 rates.
 //            'years':   "Within 2 years", for life expectancy.
 //   profile: optional: 'strict', 'standard' (the default) or 'lenient'. Narrows or widens the
-//            default table (PROFILES in src/hard.js), to make one category harder or easier.
+//            default table (hard.profiles in src/scoring-config.js), to make one category harder or easier.
 //   tiers:   optional, and better avoided: a whole table of its own, [[maxDistance, points], ...],
 //            closest first, distances in % of the slider. Wins over profile. Rows go from 10
 //            points down, distances growing and points falling each row (a test checks).
 //   rationale: why, in one line. The numbers behind it are in docs/scoring-log.md, which must
 //            be updated with any change here (a test checks). How to: CLAUDE.md.
-// The colours come from the points (BANDS in hard.js: 8–10 green, 4–7 amber, 0–3 red), so a
+// The colours come from the points (bands in src/scoring-config.js: 8–10 green, 4–7 amber, 0–3 red), so a
 // retuned category needs nothing else changed.
 
 // `key` matches a field in data/countries.json (built by scripts/build_game_data.py).

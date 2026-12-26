@@ -2,7 +2,8 @@
 // slider and a box to type the guess into.
 
 import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore, svgIcon } from './ui.js';
-import { SLIDER_STEPS, MAX_CELL_POINTS, BANDS, toValue, isRoundComplete, scoreHard, isHintOpen, scoringZones } from './hard.js';
+import { SLIDER_STEPS, toValue, isRoundComplete, scoreHard, isHintOpen, scoringZones } from './hard.js';
+import { bandsOf, bandRanges, hardBest } from './scoring.js';
 import { goatImage } from './goat.js';
 import { isLocked, currentRound } from './rounds.js';
 import { tipAnchor, tipParts } from './tips.js';
@@ -49,7 +50,7 @@ export function renderHard(state, countries, categories, page) {
       // Behind them, the zones where a guess would have scored green or orange.
       track.prepend(...zoneSpans(cat, country[cat.key]));
       track.append(el('span', { className: 'answer-marker', title: 'Real value' }));
-      const spotOn = cell.points === MAX_CELL_POINTS;
+      const spotOn = cell.points === hardBest();
       const row = el('li', { className: `guess-row revealed ${cell.band}` },
         countryLabel(country, null),
         el('p', { className: `closeness ${cell.band}` },
@@ -89,7 +90,7 @@ export function renderHard(state, countries, categories, page) {
 
   // The typing example is the slider's middle value, so it's in this category's own style.
   const example = cat.format(toValue(cat, MIDDLE));
-  const hint = done ? `The line marks the real value. Green zone: ${BANDS[0].minPoints}+ points, orange: ${BANDS[1].minPoints}+.` : `Range ${rangeNote(cat)}. Drag, or type a number like ${example}.`;
+  const hint = done ? `The line marks the real value. Green zone: ${bandsOf()[0].minPoints}+ points, orange: ${bandsOf()[1].minPoints}+.` : `Range ${rangeNote(cat)}. Drag, or type a number like ${example}.`;
   fill($('page'),
     pageHeader(cat, page, categories.length, hint),
     done ? roundScore(result.rows[cat.key], hardSpotOn(result, cat, countries)) : null,
@@ -99,11 +100,12 @@ export function renderHard(state, countries, categories, page) {
 }
 
 /**
- * Legend for Hard's colours, by points: "8–10 pts", "4–7 pts", "0–3 pts". Built from hard.js
- * BANDS, so it holds for every category whatever its scoring. Used by the final summary.
+ * Legend for Hard's colours, by points: "8–10 pts", "4–7 pts", "0–3 pts". Built from the
+ * version's bands, so it holds for every category whatever its scoring. Used by the final summary.
  */
-export const HARD_LEGEND = BANDS.map(({ minPoints }, i) =>
-  `${minPoints}–${i === 0 ? MAX_CELL_POINTS : BANDS[i - 1].minPoints - 1} pts`);
+export function hardLegend(rules) {
+  return bandRanges(hardBest(rules), rules).map((range) => `${range} pts`);
+}
 
 /**
  * Updates one country's row (slider and typed box) after a drag or a typed guess, without
@@ -169,7 +171,7 @@ function showTip(line, cat, position, open) {
 
 /** Hard: the countries guessed spot on (full points) in a checked round. */
 export function hardSpotOn(result, cat, countries) {
-  return result.rows[cat.key].cells.flatMap((cell, i) => (cell.points === MAX_CELL_POINTS ? [countries[i].name] : []));
+  return result.rows[cat.key].cells.flatMap((cell, i) => (cell.points === hardBest() ? [countries[i].name] : []));
 }
 
 /** How much of the slider's track is filled (0..1): none while the slider is untouched. */

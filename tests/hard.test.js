@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
-  SLIDER_STEPS, SLIDER_TIERS, toValue, toPosition, pointsForError, guessError, scoreGuess,
+  SLIDER_STEPS, toValue, toPosition, pointsForError, guessError, scoreGuess,
   newHardGame, setGuess, filledCount, isComplete, isValidHardState, scoreHard, checkHardRound, band, parseGuess, readGuess,
   openHint, isHintOpen, usedHints, rescoreHard,
 } from '../src/hard.js';
 import { CATEGORIES } from '../src/categories.js';
+import { TEST_RULES } from './rules-fixture.js';
+
+const SLIDER_TIERS = TEST_RULES.hard.tiers;
 import { COUNTRIES } from '../data/countries.js';
 
 const logCat = { key: 'pop', slider: { min: 1, max: 1000, scale: 'log' } };
@@ -147,7 +150,7 @@ describe('game state', () => {
   });
 
   it('bands points into colours: great 8–10, close 4–7, miss 0–3', () => {
-    expect([10, 9, 8, 6, 4, 2, 1, 0].map(band))
+    expect([10, 9, 8, 6, 4, 2, 1, 0].map((p) => band(p)))
       .toEqual(['great', 'great', 'great', 'close', 'close', 'miss', 'miss', 'miss']);
     expect(band(pointsForError(SLIDER_TIERS, 3))).toBe('great');
     expect(band(pointsForError(SLIDER_TIERS, 10))).toBe('close');

@@ -1,20 +1,19 @@
 // Pure game rules: no DOM, no storage. Easy to test, and reusable unchanged in a mobile app.
 //
 // The player puts the day's countries in order for every category (top = highest value).
-// Each country scores by how far its position is from its true rank.
+// Each country scores by how far its position is from its true rank (points: src/scoring-config.js).
 // Each category is a round, checked one at a time (rounds.js).
 
 import { isLocked, isValidLocked, lockRound } from './rounds.js';
+import { activeRules, roundMaxOf } from './scoring.js';
 
-/** Points for a cell by distance from the true rank: exact = 3, one off = 1, further = 0. */
-export const POINTS_BY_DISTANCE = [3, 1];
-
-export function pointsFor(distance) {
-  return POINTS_BY_DISTANCE[distance] ?? 0;
+/** Points for a cell by distance from the true rank (easy.pointsByPlacesOff in src/scoring-config.js). */
+export function pointsFor(distance, rules = activeRules()) {
+  return rules.easy.pointsByPlacesOff[distance] ?? 0;
 }
 
 /**
- * Colour band names, the same as Hard's (hard.js BANDS), so the board and share code have one
+ * Colour band names, the same as Hard's (src/scoring.js bandsOf), so the board and share code have one
  * path. A cell: 'great' = right spot, 'close' = one off, 'miss' = further. A round: 'great' when
  * every country is in its right spot, 'close' when it scored anything, else 'miss'.
  */
@@ -26,8 +25,8 @@ export function roundBand(points, max) {
   return points === max ? 'great' : points > 0 ? 'close' : 'miss';
 }
 
-export function maxScore(categoryCount, countryCount) {
-  return categoryCount * countryCount * POINTS_BY_DISTANCE[0];
+export function maxScore(categoryCount, countryCount, rules = activeRules()) {
+  return categoryCount * roundMaxOf('easy', countryCount, rules);
 }
 
 /**
@@ -100,24 +99,24 @@ function distance(guess, { lo, hi }) {
  * Scores a full board (every round, checked or not: the UI only shows checked ones).
  * Returns { total, max, rows: { [key]: { points, max, band, cells: [{ points, band, distance, rank }] } } }.
  */
-export function scoreBoard(countries, categories, picks) {
+export function scoreBoard(countries, categories, picks, rules = activeRules()) {
   const rows = {};
   let total = 0;
   for (const { key } of categories) {
     const ranks = trueRanks(countries.map((c) => c[key]));
     const cells = picks[key].map((guess, i) => {
       const d = distance(guess, ranks[i]);
-      return { points: pointsFor(d), band: cellBand(d), distance: d, rank: ranks[i].lo };
+      return { points: pointsFor(d, rules), band: cellBand(d), distance: d, rank: ranks[i].lo };
     });
     const points = cells.reduce((sum, c) => sum + c.points, 0);
-    const max = maxScore(1, countries.length);
+    const max = maxScore(1, countries.length, rules);
     rows[key] = { points, max, band: roundBand(points, max), cells };
     total += points;
   }
-  return { total, max: maxScore(categories.length, countries.length), rows };
+  return { total, max: maxScore(categories.length, countries.length, rules), rows };
 }
 
 /** Checks one round (a list is always a full answer). After the last round the game is done. */
-export function checkRound(state, key, countries, categories) {
-  return lockRound(state, key, categories, (s) => scoreBoard(countries, categories, s.picks).total);
+export function checkRound(state, key, countries, categories, rules = activeRules()) {
+  return lockRound(state, key, categories, (s) => scoreBoard(countries, categories, s.picks, rules).total);
 }

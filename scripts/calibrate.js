@@ -5,7 +5,9 @@
 
 import { pathToFileURL } from 'node:url';
 import { CATEGORIES } from '../src/categories.js';
-import { PROFILES, measureOf, scoreGuess, tiersOf } from '../src/hard.js';
+import { measureOf, scoreGuess, tiersOf } from '../src/hard.js';
+import { activeRules, useRules } from '../src/scoring.js';
+import { SCORING } from '../src/scoring-config.js';
 import { PERSONAS, TARGETS, percent, playRounds, spread, summarise, withScoring } from './simulate-scoring.js';
 
 const personas = Object.keys(PERSONAS);
@@ -62,7 +64,7 @@ function main(key) {
 
   const rounds = playRounds({ categories: [cat] });
   const candidates = { 'as configured': cat };
-  for (const profile of Object.keys(PROFILES)) candidates[profile] = withScoring(cat, { ...cat.scoring, tiers: undefined, profile });
+  for (const profile of Object.keys(activeRules().hard.profiles)) candidates[profile] = withScoring(cat, { ...cat.scoring, tiers: undefined, profile });
   for (const c of Object.values(candidates)) if (c.scoring && c.scoring.tiers === undefined) delete c.scoring.tiers;
   const sims = Object.fromEntries(Object.entries(candidates).map(([name, c]) => [name, simulateCategory(c, rounds)]));
   console.log(`\nSimulated averages per round of 40 (${rounds.nerd[cat.key].length} rounds). Standard targets: ${personas.map((p) => `${p} ${TARGETS[p].join('–')}`).join(', ')}.`);
@@ -79,4 +81,7 @@ function main(key) {
   console.log(`\nDraft entry for docs/scoring-log.md:\n\n${logEntry(cat, sims['as configured'], { date })}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv[2]);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  useRules(SCORING.at(-1)); // the newest points, even if they start on a future date
+  main(process.argv[2]);
+}

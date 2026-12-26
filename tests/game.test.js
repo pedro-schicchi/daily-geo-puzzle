@@ -57,7 +57,7 @@ describe('trueRanks', () => {
 
 describe('scoreBoard', () => {
   it('awards 3 for exact, 1 for one off, 0 otherwise', () => {
-    expect([0, 1, 2, 3].map(pointsFor)).toEqual([3, 1, 0, 0]);
+    expect([0, 1, 2, 3].map((d) => pointsFor(d))).toEqual([3, 1, 0, 0]);
   });
 
   it('gives a perfect board full marks', () => {

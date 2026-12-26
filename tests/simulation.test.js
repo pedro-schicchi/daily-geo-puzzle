@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { simulateDays } from '../scripts/simulate-scoring.js';
+import { useRules } from '../src/scoring.js';
+import { SCORING } from '../src/scoring-config.js';
+
+// Simulates the live points: the newest version.
+useRules(SCORING.at(-1));
 
 // Simulated players over 2,000 real days (scripts/simulate-scoring.js): they misjudge a country's
 // place in the ranking, a decent player by about 18 places of 190.

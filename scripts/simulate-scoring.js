@@ -14,6 +14,8 @@ import { COUNTRIES } from '../data/countries.js';
 import { CATEGORIES } from '../src/categories.js';
 import { pickPuzzle, seededRandom } from '../src/daily.js';
 import { SLIDER_STEPS, guessError, measureOf, pointsForError, scoreGuess, toPosition, toValue } from '../src/hard.js';
+import { useRules } from '../src/scoring.js';
+import { SCORING } from '../src/scoring-config.js';
 
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -224,6 +226,7 @@ function printAll(noise) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  useRules(SCORING.at(-1)); // the newest points, even if they start on a future date
   if (process.argv.includes('--play')) printPlaytest();
   else printAll(process.argv.includes('--noise=sd') ? 'sd' : 'mean');
 }

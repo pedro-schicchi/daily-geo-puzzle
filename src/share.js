@@ -1,4 +1,4 @@
-// Both modes give every cell a band ('great' | 'close' | 'miss': hard.js BANDS for Hard,
+// Both modes give every cell a band ('great' | 'close' | 'miss': src/scoring.js band() for Hard,
 // game.js cellBand for Easy), so the grid is one path: one square per cell's band.
 const SQUARE = { great: '🟩', close: '🟨', miss: '🟥' };
 

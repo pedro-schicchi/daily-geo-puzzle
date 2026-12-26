@@ -5,9 +5,9 @@ import { CATEGORIES } from './categories.js';
 import {
   getPlayDate, dateKey, parseDateKey, resolvePlayDate, puzzleNumber, pickPuzzle, msUntilTomorrow, LAUNCH_DATE,
 } from './daily.js';
-import { newGame, moveCountry, checkRound, isValidState, maxScore, POINTS_BY_DISTANCE } from './game.js';
+import { newGame, moveCountry, checkRound, isValidState, maxScore } from './game.js';
 import {
-  newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition, MAX_CELL_POINTS,
+  newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition,
   openHint, usedHints, rescoreHard,
 } from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
@@ -18,7 +18,8 @@ import {
   renderChrome, renderEasy, showMessage, renderStats, startCountdown, EASY_LEGEND,
   longDate, liveStreak, renderStreakChip, openDatePicker, easySpotOn,
 } from './ui.js';
-import { renderHard, updateHardCell, HARD_LEGEND, hardSpotOn, setTipContext } from './ui-hard.js';
+import { renderHard, updateHardCell, hardLegend, hardSpotOn, setTipContext } from './ui-hard.js';
+import { rulesFor, useRules, configProblems, roundMaxOf, hardBest } from './scoring.js';
 import { playReveal, stopReveal } from './reveal.js';
 import { roundAnnouncement, goatImage } from './goat.js';
 import { renderHome, startHomeCountdown, modeCardStatus } from './ui-home.js';
@@ -41,6 +42,11 @@ const todayKey = dateKey(new Date());
 const isToday = key === todayKey;
 const todayNumber = puzzleNumber(new Date());
 
+// The points for this puzzle's date (src/scoring-config.js): everyone playing it gets the same.
+const rules = rulesFor(key);
+useRules(rules);
+if (import.meta.env?.DEV) configProblems().forEach((p) => console.error(`src/scoring-config.js: ${p}`));
+
 // If the URL asked for a date that isn't allowed (future, before launch, or nonsense),
 // rewrite the address bar to what's actually being played.
 if (params.has('date') && params.get('date') !== key) {
@@ -61,7 +67,7 @@ const MODES = {
     label: 'Easy',
     title: 'Put them in order',
     max: maxScore(CATEGORIES_PER_DAY, PER_DAY),
-    asideNote: `Right spot ${POINTS_BY_DISTANCE[0]} pts · one off ${POINTS_BY_DISTANCE[1]} pt · up to ${maxScore(CATEGORIES_PER_DAY, PER_DAY)} today`,
+    asideNote: `Right spot ${rules.easy.pointsByPlacesOff[0]} pts · one off ${rules.easy.pointsByPlacesOff[1] ?? 0} · up to ${maxScore(CATEGORIES_PER_DAY, PER_DAY)} today`,
     countries: puzzle.easy,
     fresh: () => newGame(categories, PER_DAY),
     isValid: (s) => isValidState(s, categories, PER_DAY),
@@ -75,8 +81,8 @@ const MODES = {
   hard: {
     label: 'Hard',
     title: 'Guess the real numbers',
-    max: CATEGORIES_PER_DAY * PER_DAY * MAX_CELL_POINTS,
-    asideNote: `Up to ${MAX_CELL_POINTS} per country, ${CATEGORIES_PER_DAY * PER_DAY * MAX_CELL_POINTS} today`,
+    max: CATEGORIES_PER_DAY * roundMaxOf('hard', PER_DAY),
+    asideNote: `Up to ${hardBest()} per country, ${CATEGORIES_PER_DAY * roundMaxOf('hard', PER_DAY)} today`,
     countries: puzzle.hard,
     fresh: () => newHardGame(categories, PER_DAY),
     isValid: (s) => isValidHardState(s, categories, PER_DAY),
@@ -84,7 +90,7 @@ const MODES = {
     onLoad: (s) => rescoreHard(s, puzzle.hard, categories),
     render: (s, c, page) => renderHard(s, c, categories, page),
     check: (s, key, c) => checkHardRound(s, key, c, categories),
-    legend: HARD_LEGEND,
+    legend: hardLegend(),
     spotOn: (r, cat) => hardSpotOn(r, cat, puzzle.hard),
     shareText: (r) => shareHard(number, r, categories, undefined, { hints: usedHints(state) }),
   },
@@ -222,9 +228,9 @@ picker.addEventListener('change', () => {
 document.getElementById('hero-goat').replaceWith(goatImage('hello', { size: 'lg', alt: "Topo the goat, in an explorer's hat, says hi" }));
 document.getElementById('sheet-goat').replaceWith(goatImage('thinking', { size: 'sm' }));
 // The same rules text on the home screen and in the How to play dialog.
-const rules = rulesHtml({ countries: PER_DAY, rounds: CATEGORIES_PER_DAY });
-document.getElementById('home-rules').innerHTML = rules;
-document.getElementById('sheet-rules').innerHTML = rules;
+const rulesText = rulesHtml({ countries: PER_DAY, rounds: CATEGORIES_PER_DAY });
+document.getElementById('home-rules').innerHTML = rulesText;
+document.getElementById('sheet-rules').innerHTML = rulesText;
 
 const rulesDialog = document.getElementById('rules-dialog');
 const openRules = () => rulesDialog.showModal();

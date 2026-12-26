@@ -11,20 +11,16 @@
 // (rounds.js).
 
 import { isLocked, isValidLocked, lockRound } from './rounds.js';
+import { activeRules, band, bandsOf, hardBest, roundMaxOf, tiersProblems } from './scoring.js';
+
+export { band };
 
 export const SLIDER_STEPS = 1000;
-export const MAX_CELL_POINTS = 10;
 
-/**
- * Points by distance on the slider, in % of its width (2 = 2% of the track either side of the
- * real value): [largest distance, points], best first. Further off than the last row scores 0.
- * One table for every category; scoring.profile widens or narrows it, scoring.tiers replaces it.
- * Tuned so a decent player averages about 70–80 of the day's 120: `npm run simulate`.
- */
-export const SLIDER_TIERS = [[0.75, 10], [1.75, 9], [3, 8], [4.5, 7], [6, 6], [8, 5], [10, 4], [12.5, 3], [16, 2], [22, 1]];
-
-/** scoring.profile: how much wider (or narrower) than standard a category's tiers are. */
-export const PROFILES = { strict: 0.8, standard: 1, lenient: 1.25 };
+// The points: src/scoring-config.js. Hard's table (hard.tiers) gives points by distance on the
+// slider, in % of its width (2 = 2% of the track either side of the real value), best first.
+// One table for every category; scoring.profile widens or narrows it, scoring.tiers replaces it.
+// Every function that scores takes a version of those rules last (see src/scoring.js).
 
 /**
  * How a category puts a miss into words (scoring.measure). Scoring never depends on it.
@@ -33,21 +29,6 @@ export const PROFILES = { strict: 0.8, standard: 1, lenient: 1.25 };
  *   years:    years, for life expectancy: "Within 2 years"
  */
 export const MEASURES = ['relative', 'points', 'years'];
-
-/**
- * Colour bands by points, best first. This is the only place a band is decided: the board,
- * the steps, the summary, the legend and the share grid all read what band() gives.
- */
-export const BANDS = [
-  { band: 'great', minPoints: 8 },
-  { band: 'close', minPoints: 4 },
-  { band: 'miss', minPoints: 0 },
-];
-
-/** Colour band for a guess's points (or a round's average points), from BANDS. */
-export function band(points) {
-  return BANDS.find(({ minPoints }) => points >= minPoints).band;
-}
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 // Typed guesses are stored as slider positions (3 decimals), which moves them by up to 0.0005
@@ -81,38 +62,33 @@ export function comparesByRatio(category) {
   return measureOf(category) === 'relative';
 }
 
-/** The category's own tiers, or the default table at the width of its profile. */
-export function tiersOf(category) {
-  return category.scoring?.tiers ?? profileTiers(category.scoring?.profile);
+/** The scoring a category uses in a version: the version's override for it, else its own block. */
+function scoringOf(category, rules) {
+  return rules.hard.categories?.[category.key] ?? category.scoring ?? {};
 }
 
-/** The default table with every distance scaled by a profile. */
-export function profileTiers(profile = 'standard') {
-  const width = PROFILES[profile];
-  if (width === 1) return SLIDER_TIERS;
-  return SLIDER_TIERS.map(([limit, points]) => [Math.round(limit * width * 100) / 100, points]);
+/** The category's own tiers, or the version's table at the width of its profile. */
+export function tiersOf(category, rules = activeRules()) {
+  const { tiers, profile } = scoringOf(category, rules);
+  return tiers ?? profileTiers(profile, rules);
 }
 
-/** What is wrong with a tiers table (empty when nothing is): see categories.js. */
-export function tierProblems(tiers) {
-  if (!Array.isArray(tiers) || tiers.length === 0) return ['tiers must be a non-empty list'];
-  const wellFormed = (t) => Array.isArray(t) && t.length === 2 && Number.isFinite(t[0]) && Number.isInteger(t[1]);
-  if (!tiers.every(wellFormed)) return ['every tier must be [maxDistance, whole points]'];
-  const problems = [];
-  if (tiers[0][1] !== MAX_CELL_POINTS) problems.push(`the first tier must score ${MAX_CELL_POINTS}`);
-  tiers.forEach(([distance, points], i) => {
-    if (distance < 0) problems.push(`tier ${i + 1}: distance can't be negative`);
-    if (distance > 100) problems.push(`tier ${i + 1}: distance is a % of the slider, at most 100`);
-    if (points < 0) problems.push(`tier ${i + 1}: points can't be negative`);
-    if (i === 0) return;
-    if (distance <= tiers[i - 1][0]) problems.push(`tier ${i + 1}: distances must increase down the table`);
-    if (points >= tiers[i - 1][1]) problems.push(`tier ${i + 1}: points must decrease down the table`);
-  });
+/** The version's table with every distance scaled by a profile. */
+export function profileTiers(profile = 'standard', rules = activeRules()) {
+  const width = rules.hard.profiles[profile];
+  if (width === 1) return rules.hard.tiers;
+  return rules.hard.tiers.map(([limit, points]) => [Math.round(limit * width * 100) / 100, points]);
+}
+
+/** What is wrong with a category's tiers table (empty when nothing is): see categories.js. */
+export function tierProblems(tiers, rules = activeRules()) {
+  const problems = tiersProblems('tiers', tiers);
+  if (!problems.length && tiers[0][1] !== hardBest(rules)) problems.unshift(`the first tier must score ${hardBest(rules)}`);
   return problems;
 }
 
 /** What is wrong with a category's scoring config (empty when nothing is). */
-export function scoringProblems(category) {
+export function scoringProblems(category, rules = activeRules()) {
   const problems = [];
   if ('closeness' in category) problems.push('`closeness` was replaced by `scoring: { measure }`');
   const { scoring } = category;
@@ -121,9 +97,9 @@ export function scoringProblems(category) {
   const unknown = Object.keys(scoring).filter((k) => !['measure', 'tiers', 'profile', 'rationale'].includes(k));
   if (unknown.length) problems.push(`unknown scoring keys: ${unknown.join(', ')}`);
   if ('measure' in scoring && !MEASURES.includes(scoring.measure)) problems.push(`unknown measure "${scoring.measure}"`);
-  if ('profile' in scoring && !Object.hasOwn(PROFILES, scoring.profile)) problems.push(`unknown profile "${scoring.profile}"`);
+  if ('profile' in scoring && !Object.hasOwn(rules.hard.profiles, scoring.profile)) problems.push(`unknown profile "${scoring.profile}"`);
   if ('rationale' in scoring && typeof scoring.rationale !== 'string') problems.push('rationale must be text');
-  if ('tiers' in scoring) problems.push(...tierProblems(scoring.tiers));
+  if ('tiers' in scoring) problems.push(...tierProblems(scoring.tiers, rules));
   return problems;
 }
 
@@ -155,8 +131,8 @@ export function pointsForError(tiers, error) {
  * around the real value, the same width for every country, cut off at the slider's ends.
  * null if no tier scores that much.
  */
-function zone(category, answer, minPoints) {
-  const limit = tiersOf(category).findLast(([, points]) => points >= minPoints)?.[0];
+function zone(category, answer, minPoints, rules) {
+  const limit = tiersOf(category, rules).findLast(([, points]) => points >= minPoints)?.[0];
   if (limit === undefined) return null;
   const at = toPosition(category, answer);
   const reach = (limit / 100) * SLIDER_STEPS;
@@ -164,9 +140,9 @@ function zone(category, answer, minPoints) {
 }
 
 /** The reveal's shaded zones: { great, close }, where a guess would have scored 8+ and 4+. */
-export function scoringZones(category, answer) {
-  return Object.fromEntries(BANDS.filter(({ minPoints }) => minPoints > 0)
-    .map(({ band: name, minPoints }) => [name, zone(category, answer, minPoints)]));
+export function scoringZones(category, answer, rules = activeRules()) {
+  return Object.fromEntries(bandsOf(rules).filter(({ minPoints }) => minPoints > 0)
+    .map(({ band: name, minPoints }) => [name, zone(category, answer, minPoints, rules)]));
 }
 
 /** A tier's distance in words: "5%" of the slider. */
@@ -189,9 +165,9 @@ const amount = (x) => (x < 10 ? String(Number(x.toFixed(1))) : Math.round(x).toL
  *   others     great "Within 6 points!", close "Within 4 years", miss "Off by 20 points"
  * guess and real are values; real as the slider shows it.
  */
-export function closenessLabel(measure, points, guess, real) {
-  if (points === MAX_CELL_POINTS) return 'Spot on!';
-  const where = band(points);
+export function closenessLabel(measure, points, guess, real, rules = activeRules()) {
+  if (points === hardBest(rules)) return 'Spot on!';
+  const where = band(points, rules);
   const mark = where === 'great' ? '!' : '';
   if (measure === 'relative') {
     if (guess <= 0 || real <= 0) return guess === real ? 'Spot on!' : 'Way off';
@@ -208,17 +184,17 @@ export function closenessLabel(measure, points, guess, real) {
 /**
  * Scores one guess. Every guess, in every category, comes out in this shape:
  *   { points: 0–10, band: 'great' | 'close' | 'miss', label, error, measure, answerPosition }
- * band comes only from points (BANDS); label from closenessLabel; error is the distance on the
+ * band comes only from points (bands in src/scoring-config.js); label from closenessLabel; error is the distance on the
  * slider in % of its width; answerPosition is where the real value sits on the slider.
  */
-export function scoreGuess(category, guess, answer) {
+export function scoreGuess(category, guess, answer, rules = activeRules()) {
   const measure = measureOf(category);
   const error = guessError(category, guess, answer);
-  const points = pointsForError(tiersOf(category), error);
+  const points = pointsForError(tiersOf(category, rules), error);
   return {
     points,
-    band: band(points),
-    label: closenessLabel(measure, points, guess, reachable(category, answer)),
+    band: band(points, rules),
+    label: closenessLabel(measure, points, guess, reachable(category, answer), rules),
     error,
     measure,
     answerPosition: toPosition(category, answer),
@@ -351,27 +327,28 @@ export function isValidHardState(state, categories, countryCount) {
  * An unset slider (null) scores as its starting point, the middle: it never counts in a
  * checked round, which needs every slider set.
  */
-export function scoreHard(countries, categories, guesses) {
+export function scoreHard(countries, categories, guesses, rules = activeRules()) {
   const rows = {};
+  const max = roundMaxOf('hard', countries.length, rules);
   let total = 0;
   for (const cat of categories) {
     const cells = countries.map((country, i) =>
-      scoreGuess(cat, toValue(cat, guesses[cat.key][i] ?? SLIDER_STEPS / 2), country[cat.key]));
+      scoreGuess(cat, toValue(cat, guesses[cat.key][i] ?? SLIDER_STEPS / 2), country[cat.key], rules));
     const points = cells.reduce((sum, c) => sum + c.points, 0);
-    rows[cat.key] = { points, max: countries.length * MAX_CELL_POINTS, band: band(points / cells.length), cells };
+    rows[cat.key] = { points, max, band: band(points / cells.length, rules), cells };
     total += points;
   }
-  return { total, max: categories.length * countries.length * MAX_CELL_POINTS, rows };
+  return { total, max: categories.length * max, rows };
 }
 
-/** A finished save's score under today's tiers: they may have changed since it was played. */
-export function rescoreHard(state, countries, categories) {
+/** A finished save's score under its version's rules. */
+export function rescoreHard(state, countries, categories, rules = activeRules()) {
   if (state.status !== 'done') return state;
-  return { ...state, score: scoreHard(countries, categories, state.guesses).total };
+  return { ...state, score: scoreHard(countries, categories, state.guesses, rules).total };
 }
 
 /** Checks one round, once all its sliders are set. After the last round the game is done. */
-export function checkHardRound(state, key, countries, categories) {
+export function checkHardRound(state, key, countries, categories, rules = activeRules()) {
   if (!isRoundComplete(state, key)) return state;
-  return lockRound(state, key, categories, (s) => scoreHard(countries, categories, s.guesses).total);
+  return lockRound(state, key, categories, (s) => scoreHard(countries, categories, s.guesses, rules).total);
 }

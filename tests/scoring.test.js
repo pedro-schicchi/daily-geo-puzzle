@@ -2,14 +2,21 @@
 // zones, the result shape, the words and the bands. See the top of src/categories.js.
 import { describe, it, expect } from 'vitest';
 import {
-  SLIDER_TIERS, MEASURES, PROFILES, BANDS, MAX_CELL_POINTS, SLIDER_STEPS,
+  MEASURES, SLIDER_STEPS,
   band, measureOf, tiersOf, profileTiers, tierProblems, scoringProblems, pointsForError, closenessLabel,
   guessError, scoreGuess, scoreHard, scoringZones, toValue, toPosition,
 } from '../src/hard.js';
 import { scoreBoard } from '../src/game.js';
-import { HARD_LEGEND } from '../src/ui-hard.js';
+import { hardLegend } from '../src/ui-hard.js';
+import { bandsOf } from '../src/scoring.js';
+import { TEST_RULES } from './rules-fixture.js';
 import { CATEGORIES } from '../src/categories.js';
 import { COUNTRIES } from '../data/countries.js';
+
+// The made-up rules every test scores with (tests/setup.js): changing the live points never breaks these.
+const SLIDER_TIERS = TEST_RULES.hard.tiers;
+const PROFILES = TEST_RULES.hard.profiles;
+const MAX_CELL_POINTS = SLIDER_TIERS[0][1];
 
 const byKey = (key) => CATEGORIES.find((c) => c.key === key);
 const logCat = { key: 'x', slider: { min: 1, max: 10_000, scale: 'log' } }; // 4 decades: 1% of the slider is 1.0965×
@@ -60,10 +67,6 @@ describe('scoring config', () => {
 });
 
 describe('distance on the slider', () => {
-  it('is the agreed table', () => {
-    expect(SLIDER_TIERS).toEqual([[0.75, 10], [1.75, 9], [3, 8], [4.5, 7], [6, 6], [8, 5], [10, 4], [12.5, 3], [16, 2], [22, 1]]);
-  });
-
   it('is measured in % of the slider, whatever its scale', () => {
     expect(guessError(linCat, 38, 30)).toBeCloseTo(8);
     expect(guessError(logCat, 1000, 100)).toBeCloseTo(25); // 1 of 4 decades
@@ -263,11 +266,11 @@ describe('bands', () => {
   });
 
   it('are listed best first, down to 0', () => {
-    expect(BANDS.map((b) => b.band)).toEqual(['great', 'close', 'miss']);
-    expect(BANDS[BANDS.length - 1].minPoints).toBe(0);
+    expect(bandsOf().map((b) => b.band)).toEqual(['great', 'close', 'miss']);
+    expect(bandsOf().at(-1).minPoints).toBe(0);
   });
 
   it('give a points legend that holds for every category', () => {
-    expect(HARD_LEGEND).toEqual(['8–10 pts', '4–7 pts', '0–3 pts']);
+    expect(hardLegend()).toEqual(['8–10 pts', '4–7 pts', '0–3 pts']);
   });
 });

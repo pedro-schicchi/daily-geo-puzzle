@@ -4,6 +4,11 @@ import { describe, it, expect } from 'vitest';
 import { CATEGORIES } from '../src/categories.js';
 import { tiersOf } from '../src/hard.js';
 import { logHeading } from '../scripts/calibrate.js';
+import { useRules } from '../src/scoring.js';
+import { SCORING } from '../src/scoring-config.js';
+
+// The log describes the live points: the newest version.
+useRules(SCORING.at(-1));
 
 const log = readFileSync(new URL('../docs/scoring-log.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const entries = log.split(/^(?=### )/m).slice(1);

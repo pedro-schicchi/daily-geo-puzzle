@@ -25,6 +25,7 @@ const linCat = { key: 'y', slider: { min: 0, max: 100, scale: 'linear' }, scorin
 describe('scoring config', () => {
   it('every category has a valid config, with a rationale', () => {
     for (const cat of CATEGORIES) {
+      expect(['percentile', 'even'], `${cat.key} buckets`).toContain(cat.buckets);
       expect(scoringProblems(cat), cat.key).toEqual([]);
       expect(cat.scoring?.rationale, cat.key).toBeTruthy();
     }
@@ -186,7 +187,7 @@ describe('result shape', () => {
     expect(row(100, 117)).toMatchObject({ points: 18, band: 'great' }); // 10 + 8 (2.3% of the slider): average 9
     expect(row(100, 600)).toMatchObject({ points: 10, band: 'close' }); // 10 + 0 (26%): average 5
     expect(row(200, 300)).toMatchObject({ points: 5, band: 'miss' }); // 3 (10% of the slider) + 2 (16%): average 2.5
-    expect(Object.keys(row(100, 100)).sort()).toEqual(['band', 'cells', 'max', 'points']);
+    expect(Object.keys(row(100, 100)).sort()).toEqual(['band', 'bonus', 'cells', 'guessPoints', 'max', 'points']);
   });
 
   it('gives Easy cells and rows the same band names, without changing its points', () => {

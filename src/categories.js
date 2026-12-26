@@ -35,6 +35,10 @@
 //            is in today's puzzle or has no data. Chosen near the middle of the slider, so the
 //            comparison is a reference point, not a near-answer.
 // `scoring`: how Hard mode scores a guess (see "Tuning" above).
+// `buckets`: Classic mode's 10 ranges (src/buckets.js). 'percentile': about 10% of the countries
+//            each, the normal choice. 'even': 10 equal steps across the slider (or `bucketScale`
+//            { min, max }), for a category whose values clump so much that readable edges can't
+//            give 10 ranges of 7–13% each. Check with `npm run buckets`; see CLAUDE.md.
 // `base`:    what one unit of the data is worth. Hard mode reads a bare typed number in the
 //            data's unit ("67" people = 67 M) and k / M / B / T suffixes as absolute amounts
 //            ("1.4B" people = 1,400 M).
@@ -57,6 +61,7 @@ export const CATEGORIES = [
     format: (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)} B` : `${number(m, 1)} M`),
     slider: { min: 1, max: 2000, scale: 'log' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1e6,
   },
   {
@@ -69,6 +74,7 @@ export const CATEGORIES = [
     format: (v) => v.toFixed(2),
     slider: { min: 0, max: 7, scale: 'linear' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1,
   },
 
@@ -86,6 +92,7 @@ export const CATEGORIES = [
     },
     slider: { min: 500, max: 20_000_000, scale: 'log' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1,
   },
 
@@ -99,6 +106,7 @@ export const CATEGORIES = [
     format: dollarsBn,
     slider: { min: 1, max: 40_000, scale: 'log' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1e9,
   },
   {
@@ -110,6 +118,7 @@ export const CATEGORIES = [
     format: (usd) => `$${number(Math.round(usd), 0)}`,
     slider: { min: 100, max: 200_000, scale: 'log' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1,
   },
   {
@@ -121,6 +130,7 @@ export const CATEGORIES = [
     format: dollarsBn,
     slider: { min: 0.1, max: 5000, scale: 'log' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1e9,
   },
   {
@@ -132,6 +142,7 @@ export const CATEGORIES = [
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
     scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
+    buckets: 'percentile',
     base: 1,
   },
   {
@@ -144,6 +155,7 @@ export const CATEGORIES = [
     // Log: most countries spend 0.5–3%, a few far more (Ukraine ~40%). Costa Rica's 0% sits at the start.
     slider: { min: 0.1, max: 50, scale: 'log' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1,
   },
   {
@@ -155,6 +167,7 @@ export const CATEGORIES = [
     format: percent,
     slider: { min: 0.01, max: 100, scale: 'log' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1,
   },
 
@@ -168,6 +181,7 @@ export const CATEGORIES = [
     format: (years) => `${years.toFixed(1)} yrs`,
     slider: { min: 50, max: 90, scale: 'linear' },
     scoring: { measure: 'years', rationale: 'standard: scored by slider distance like every category; misses said in years' },
+    buckets: 'percentile',
     base: 1,
   },
   {
@@ -179,6 +193,7 @@ export const CATEGORIES = [
     format: per100k,
     slider: { min: 1, max: 100, scale: 'log' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1,
   },
 
@@ -192,6 +207,7 @@ export const CATEGORIES = [
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
     scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
+    buckets: 'percentile',
     base: 1,
   },
   {
@@ -204,6 +220,7 @@ export const CATEGORIES = [
     // Often above 100: many people have several SIMs.
     slider: { min: 0, max: 250, scale: 'linear' },
     scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
+    buckets: 'percentile',
     base: 1,
   },
   {
@@ -215,6 +232,7 @@ export const CATEGORIES = [
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
     scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
+    buckets: 'percentile',
     base: 1,
   },
   {
@@ -226,6 +244,7 @@ export const CATEGORIES = [
     format: per100k,
     slider: { min: 0.05, max: 100, scale: 'log' },
     scoring: { measure: 'relative', rationale: 'standard: scored by slider distance like every category; misses said as a ratio' },
+    buckets: 'percentile',
     base: 1,
   },
 
@@ -239,6 +258,7 @@ export const CATEGORIES = [
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
     scoring: { measure: 'points', rationale: 'standard: scored by slider distance like every category; misses said in percentage points' },
+    buckets: 'percentile',
     base: 1,
   },
   {
@@ -250,6 +270,7 @@ export const CATEGORIES = [
     format: percent,
     slider: { min: 0, max: 100, scale: 'linear' },
     scoring: { measure: 'points', profile: 'strict', rationale: 'strict: the countries only use 60% of the 0–100% slider, which made it the easiest category' },
+    buckets: 'percentile',
     base: 1,
   },
 ];

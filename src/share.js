@@ -1,5 +1,6 @@
-// Both modes give every cell a band ('great' | 'close' | 'miss': src/scoring.js band() for Hard,
-// game.js cellBand for Easy), so the grid is one path: one square per cell's band.
+// Every mode gives every cell a band ('great' | 'close' | 'miss': src/scoring.js band() for Classic
+// and Hard, game.js cellBand for Easy), so the grid is one path: one square per cell's band.
+// The order bonus never colours a square.
 const SQUARE = { great: '🟩', close: '🟨', miss: '🟥' };
 
 // A 💡 after the score tells friends a comparison tip was opened that day (Hard only).
@@ -13,6 +14,11 @@ const pageUrl = () => `${location.origin}${location.pathname}`;
 /** One emoji row per category, one square per country. */
 export function shareEasy(number, result, categories, url = pageUrl()) {
   return build(`Daily Geo #${number} (Easy)`, result, categories, url);
+}
+
+/** Classic (the ranges mode): one square per guess, coloured by its band. */
+export function shareClassic(number, result, categories, url = pageUrl()) {
+  return build(`Daily Geo #${number} (Classic)`, result, categories, url);
 }
 
 /** { hints }: true when any comparison tip was opened that day. */

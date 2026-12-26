@@ -1,7 +1,7 @@
 // Hard mode page: one category per page, the day's countries down the page, each with a
 // slider and a box to type the guess into.
 
-import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore, svgIcon } from './ui.js';
+import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore, svgIcon, orderLine, orderMark } from './ui.js';
 import { SLIDER_STEPS, toValue, isRoundComplete, scoreHard, isHintOpen, scoringZones } from './hard.js';
 import { bandsOf, bandRanges, hardBest } from './scoring.js';
 import { goatImage } from './goat.js';
@@ -59,7 +59,8 @@ export function renderHard(state, countries, categories, page) {
         track,
         el('p', { className: 'reveal-line' },
           el('span', {}, 'You: ', el('b', {}, cat.format(toValue(cat, position)))),
-          el('span', {}, 'Real: ', el('b', {}, cat.format(country[cat.key])))));
+          el('span', {}, 'Real: ', el('b', {}, cat.format(country[cat.key]))),
+          orderMark(result.rows[cat.key], i)));
       row.style.setProperty('--i', i); // reveal stagger
       return row;
     }
@@ -94,7 +95,8 @@ export function renderHard(state, countries, categories, page) {
   fill($('page'),
     pageHeader(cat, page, categories.length, hint),
     done ? roundScore(result.rows[cat.key], hardSpotOn(result, cat, countries)) : null,
-    el('ul', { className: 'guess-list' }, ...rows));
+    el('ul', { className: 'guess-list' }, ...rows),
+    done ? orderLine(result.rows[cat.key]) : null);
   renderHardFooter(state, categories, countries, page, result);
   return result;
 }

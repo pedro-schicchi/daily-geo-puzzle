@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   SLIDER_STEPS, toValue, toPosition, pointsForError, guessError, scoreGuess,
   newHardGame, setGuess, filledCount, isComplete, isValidHardState, scoreHard, checkHardRound, band, parseGuess, readGuess,
-  openHint, isHintOpen, usedHints, rescoreHard,
+  openHint, isHintOpen, usedHints,
 } from '../src/hard.js';
 import { CATEGORIES } from '../src/categories.js';
 import { TEST_RULES } from './rules-fixture.js';
@@ -135,13 +135,10 @@ describe('game state', () => {
     expect(isValidHardState(bad, cats, 2)).toBe(false);
   });
 
-  it('loads a save finished under older tiers, and scores its guesses by today\'s', () => {
+  it('loads a save finished under older tiers (main.js shows its saved score as it was)', () => {
     const guesses = { pop: [toPosition(logCat, 20), toPosition(logCat, 100)], hci: [500, 200] };
     const old = { guesses, status: 'done', score: 31, locked: ['pop', 'hci'] };
     expect(isValidHardState(old, cats, 2)).toBe(true);
-    expect(rescoreHard(old, countries, cats)).toEqual({ ...old, score: 33 });
-    const playing = newHardGame(cats, 2);
-    expect(rescoreHard(playing, countries, cats)).toBe(playing);
   });
 
   it('rejects saves made with a different set of categories', () => {

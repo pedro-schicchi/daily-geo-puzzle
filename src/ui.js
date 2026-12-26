@@ -127,6 +127,25 @@ export function roundScore(row, spotOn = []) {
   return block;
 }
 
+/**
+ * Under a checked round of a mode with an order bonus: "Right order: +3", or
+ * "Right order: +4 (round capped at 40)". null when the version has no bonus.
+ */
+export function orderLine(row) {
+  if (!row.bonus?.perCountry) return null;
+  const line = el('p', { className: 'order-line' }, el('b', {}, `Right order: +${row.bonus.full}`));
+  if (row.bonus.capped) line.append(` (round capped at ${row.max})`);
+  return line;
+}
+
+/** The mark on a country that earned the order bonus (null when it didn't, or there is none). */
+export function orderMark(row, countryIndex) {
+  if (!row.bonus?.perCountry || !row.bonus.earned[countryIndex]) return null;
+  const mark = el('span', { className: 'order-mark', title: 'In the right order' }, `⇅ +${row.bonus.perCountry}`);
+  mark.setAttribute('aria-label', `In the right order: +${row.bonus.perCountry}`);
+  return mark;
+}
+
 /** Easy: the countries put in their right spot in a checked round. */
 export function easySpotOn(result, cat, countries) {
   return result.rows[cat.key].cells.flatMap((cell, i) => (cell.band === 'great' ? [countries[i].name] : []));

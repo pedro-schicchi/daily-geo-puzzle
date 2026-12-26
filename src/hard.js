@@ -11,7 +11,8 @@
 // (rounds.js).
 
 import { isLocked, isValidLocked, lockRound } from './rounds.js';
-import { activeRules, band, bandsOf, hardBest, roundMaxOf, tiersProblems } from './scoring.js';
+import { activeRules, band, bandsOf, hardBest, orderBonusOf, roundMaxOf, tiersProblems } from './scoring.js';
+import { inOrder, withOrderBonus } from './order.js';
 
 export { band };
 
@@ -322,29 +323,29 @@ export function isValidHardState(state, categories, countryCount) {
 }
 
 /**
- * Returns { total, max, rows: { [key]: { points, max, band, cells: [scoreGuess shape] } } }.
- * A row's band is the band of its average points per guess.
+ * Returns { total, max, rows: { [key]: { points, guessPoints, bonus, max, band, cells: [scoreGuess shape] } } }.
+ * points is the round's score: the guesses' own points (guessPoints) plus the order bonus
+ * (order.js; bonus.perCountry is 0 when the version has none), capped at the round maximum.
+ * A row's band is the band of its guesses' average points: the bonus doesn't colour anything.
  * An unset slider (null) scores as its starting point, the middle: it never counts in a
  * checked round, which needs every slider set.
+ * A finished game's saved score is never recalculated from this (main.js shows state.score).
  */
 export function scoreHard(countries, categories, guesses, rules = activeRules()) {
   const rows = {};
   const max = roundMaxOf('hard', countries.length, rules);
   let total = 0;
   for (const cat of categories) {
-    const cells = countries.map((country, i) =>
-      scoreGuess(cat, toValue(cat, guesses[cat.key][i] ?? SLIDER_STEPS / 2), country[cat.key], rules));
-    const points = cells.reduce((sum, c) => sum + c.points, 0);
-    rows[cat.key] = { points, max, band: band(points / cells.length, rules), cells };
-    total += points;
+    const positions = countries.map((_, i) => guesses[cat.key][i] ?? SLIDER_STEPS / 2);
+    const cells = countries.map((country, i) => scoreGuess(cat, toValue(cat, positions[i]), country[cat.key], rules));
+    const guessPoints = cells.reduce((sum, c) => sum + c.points, 0);
+    // Equal positions only count as ordered when the real values are equal too (order.js).
+    const earned = inOrder(positions, countries.map((c) => c[cat.key]));
+    const round = withOrderBonus(guessPoints, earned, orderBonusOf('hard', rules), max);
+    rows[cat.key] = { ...round, max, band: band(guessPoints / cells.length, rules), cells };
+    total += round.points;
   }
   return { total, max: categories.length * max, rows };
-}
-
-/** A finished save's score under its version's rules. */
-export function rescoreHard(state, countries, categories, rules = activeRules()) {
-  if (state.status !== 'done') return state;
-  return { ...state, score: scoreHard(countries, categories, state.guesses, rules).total };
 }
 
 /** Checks one round, once all its sliders are set. After the last round the game is done. */

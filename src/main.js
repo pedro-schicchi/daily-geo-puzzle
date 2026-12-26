@@ -8,7 +8,7 @@ import {
 import { newGame, moveCountry, checkRound, isValidState, maxScore } from './game.js';
 import {
   newHardGame, setGuess, checkHardRound, isValidHardState, readGuess, toPosition,
-  openHint, usedHints, rescoreHard,
+  openHint, usedHints,
 } from './hard.js';
 import { currentRound, isLocked } from './rounds.js';
 import {
@@ -20,6 +20,10 @@ import {
 } from './ui.js';
 import { renderHard, updateHardCell, hardLegend, hardSpotOn, setTipContext } from './ui-hard.js';
 import { rulesFor, useRules, configProblems, roundMaxOf, hardBest } from './scoring.js';
+import { newClassicGame, setBucket, checkClassicRound, isValidClassicState } from './classic.js';
+import { renderClassic, updateClassicCell, classicSpotOn, classicLegend } from './ui-classic.js';
+import { BUCKET_COUNT } from './buckets.js';
+import { shareClassic } from './share.js';
 import { playReveal, stopReveal } from './reveal.js';
 import { roundAnnouncement, goatImage } from './goat.js';
 import { renderHome, startHomeCountdown, modeCardStatus } from './ui-home.js';
@@ -60,34 +64,47 @@ if (params.has('date') && params.get('date') !== key) {
 const puzzle = pickPuzzle(COUNTRIES, CATEGORIES, number, { countryCount: PER_DAY, categoryCount: CATEGORIES_PER_DAY });
 const categories = puzzle.categories;
 // Hard's comparison tips may name any well-known country except today's (that would give answers away).
-setTipContext(COUNTRIES, [...puzzle.easy, ...puzzle.hard].map((c) => c.iso2));
+setTipContext(COUNTRIES, [...puzzle.easy, ...puzzle.buckets, ...puzzle.hard].map((c) => c.iso2));
 
 const MODES = {
   easy: {
     label: 'Easy',
-    title: 'Put them in order',
+    title: 'Rank the countries',
     max: maxScore(CATEGORIES_PER_DAY, PER_DAY),
     asideNote: `Right spot ${rules.easy.pointsByPlacesOff[0]} pts · one off ${rules.easy.pointsByPlacesOff[1] ?? 0} · up to ${maxScore(CATEGORIES_PER_DAY, PER_DAY)} today`,
     countries: puzzle.easy,
     fresh: () => newGame(categories, PER_DAY),
     isValid: (s) => isValidState(s, categories, PER_DAY),
-    onLoad: (s) => s,
     render: (s, c, page) => renderEasy(s, c, categories, page),
     check: (s, key, c) => checkRound(s, key, c, categories),
     legend: EASY_LEGEND,
     spotOn: (r, cat) => easySpotOn(r, cat, puzzle.easy),
     shareText: (r) => shareEasy(number, r, categories),
   },
+  // Classic: the ranges mode. Its id is "buckets" because "classic" meant the ranking game
+  // (now Easy) until December 2026, in saves and links (storage.js).
+  buckets: {
+    label: 'Classic',
+    title: 'Pick the right range',
+    max: CATEGORIES_PER_DAY * roundMaxOf('classic', PER_DAY),
+    asideNote: `Right range ${rules.classic.pointsByBucketsOff[0]} pts · one off ${rules.classic.pointsByBucketsOff[1] ?? 0} · up to ${CATEGORIES_PER_DAY * roundMaxOf('classic', PER_DAY)} today`,
+    countries: puzzle.buckets,
+    fresh: () => newClassicGame(categories, PER_DAY),
+    isValid: (s) => isValidClassicState(s, categories, PER_DAY),
+    render: (s, c, page) => renderClassic(s, c, categories, page),
+    check: (s, key, c) => checkClassicRound(s, key, c, categories),
+    legend: classicLegend(),
+    spotOn: (r, cat) => classicSpotOn(r, cat, puzzle.buckets),
+    shareText: (r) => shareClassic(number, r, categories),
+  },
   hard: {
     label: 'Hard',
-    title: 'Guess the real numbers',
+    title: 'Guess the exact value',
     max: CATEGORIES_PER_DAY * roundMaxOf('hard', PER_DAY),
     asideNote: `Up to ${hardBest()} per country, ${CATEGORIES_PER_DAY * roundMaxOf('hard', PER_DAY)} today`,
     countries: puzzle.hard,
     fresh: () => newHardGame(categories, PER_DAY),
     isValid: (s) => isValidHardState(s, categories, PER_DAY),
-    // The results screen always rescores the guesses, so the home card has to match it.
-    onLoad: (s) => rescoreHard(s, puzzle.hard, categories),
     render: (s, c, page) => renderHard(s, c, categories, page),
     check: (s, key, c) => checkHardRound(s, key, c, categories),
     legend: hardLegend(),
@@ -109,6 +126,8 @@ function draw() {
   stopReveal();
   result = current().render(state, current().countries, page);
   const done = state.status === 'done';
+  // A finished game keeps the score the player saw, even if it was played under older rules.
+  if (done && Number.isFinite(state.score)) result = { ...result, total: state.score };
   const showHome = view === 'home';
   const showResults = !showHome && done && view === 'results';
   document.body.dataset.view = showHome ? 'home' : showResults ? 'results' : 'rounds';
@@ -137,19 +156,21 @@ function draw() {
   renderStreakChip(liveStreak(loadStats(mode), todayNumber), current().label);
 }
 
-/** The other mode, to offer from the results screen while it isn't finished. */
+/** The first other mode not finished today, to offer from the results screen (null when all are). */
 function unfinishedOtherMode() {
-  const other = Object.keys(MODES).find((m) => m !== mode);
-  const saved = loadProgress(key, other);
-  const finished = MODES[other].isValid(saved) && saved.status === 'done';
-  return finished ? null : { key: other, label: MODES[other].label };
+  const other = Object.keys(MODES).find((m) => {
+    if (m === mode) return false;
+    const saved = loadProgress(key, m);
+    return !(MODES[m].isValid(saved) && saved.status === 'done');
+  });
+  return other ? { key: other, label: MODES[other].label } : null;
 }
 
 /** Each mode's card on the home screen, from its saved game. */
 function homeModes() {
   return Object.entries(MODES).map(([key_, m]) => {
     const saved = key_ === mode ? state : loadProgress(key, key_);
-    const game = m.isValid(saved) ? m.onLoad(saved) : null;
+    const game = m.isValid(saved) ? saved : null;
     const round = game ? currentRound(game, categories) + 1 : 1;
     return {
       key: key_, label: m.label, max: m.max, score: game?.score,
@@ -168,7 +189,7 @@ function showView(next) {
 
 /** Opens a mode: its next unchecked round, or its results once done. { home } stays on home. */
 function switchMode(next, { home = false } = {}) {
-  mode = MODES[next] ? next : 'easy';
+  mode = MODES[next] ? next : 'buckets';
   saveSetting('mode', mode);
   const saved = loadProgress(key, mode);
   state = current().isValid(saved) ? saved : current().fresh();
@@ -247,9 +268,10 @@ rulesDialog.addEventListener('click', (event) => {
 
 // Home sits in front of the game; a ?mode= link still opens that mode straight away.
 // Links from before the rename say ?mode=classic for the ranking game, now Easy.
-const MODE_ALIASES = { classic: 'easy' };
+// ?mode=classic opens Classic, the name it shows. New players start on Classic.
+const MODE_ALIASES = { classic: 'buckets' };
 const asked = params.get('mode');
-switchMode(MODE_ALIASES[asked] ?? asked ?? loadSetting('mode', 'easy'), { home: !params.has('mode') });
+switchMode(MODE_ALIASES[asked] ?? asked ?? loadSetting('mode', 'buckets'), { home: !params.has('mode') });
 
 // First visit: show the rules once.
 if (!loadSetting('seenRules', false)) {
@@ -306,6 +328,26 @@ pageEl.addEventListener('keydown', (event) => {
   if (to === from) return;
   moveOnPage(from, to);
   pageEl.querySelector(`.rank-item[data-position="${to}"]`)?.focus();
+});
+
+// Classic: moving a range slider (drag, tap or arrow keys) updates its row live.
+pageEl.addEventListener('input', (event) => {
+  const input = event.target.closest('input.bucket-input');
+  if (!input || mode !== 'buckets') return;
+  update(setBucket(state, input.dataset.key, Number(input.dataset.index), Number(input.value)));
+  updateClassicCell(input, state, categories, current().countries, page);
+});
+
+// Classic: a tap picks the segment under the finger, even the one the empty thumb rests on
+// (which fires no input event), so any range can be picked first.
+pageEl.addEventListener('pointerdown', (event) => {
+  const input = event.target.closest('input.bucket-input');
+  if (!input || mode !== 'buckets' || input.disabled) return;
+  const box = input.getBoundingClientRect();
+  const bucket = Math.min(BUCKET_COUNT - 1, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * BUCKET_COUNT)));
+  input.value = bucket;
+  update(setBucket(state, input.dataset.key, Number(input.dataset.index), bucket));
+  updateClassicCell(input, state, categories, current().countries, page);
 });
 
 // Hard: dragging a slider updates its row live.

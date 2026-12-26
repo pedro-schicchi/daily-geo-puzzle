@@ -67,9 +67,9 @@ export function roundLine(mood, spotOn) {
 /** What Topo muses beside a round that isn't checked yet (the desktop aside). */
 export function thinkingLine(modeKey, countries) {
   const [a, b] = countries.map((c) => c.name);
-  return modeKey === 'easy'
-    ? `${a} or ${b} on top? I always mix those two up.`
-    : `Not sure about ${b}? Trust your gut: close still scores.`;
+  if (modeKey === 'easy') return `${a} or ${b} on top? I always mix those two up.`;
+  if (modeKey === 'buckets') return `${a} and ${b} in the same range? Could be. Close ranges still score.`;
+  return `Not sure about ${b}? Trust your gut: close still scores.`;
 }
 
 /** The #message announcement after a check: "Round 1: 22 of 40. Malaysia spot on." */

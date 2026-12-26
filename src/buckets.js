@@ -145,8 +145,8 @@ export function buildBuckets(category, values, kind = category.buckets ?? 'perce
   return { kind, edges, min: null, max: null, labels };
 }
 
-/** What follows a formatted number's last digit: " M", "k km²", "%" ("" when nothing does). */
-const unitOf = (text) => text.match(/\d([^\d]*)$/)?.[1] ?? '';
+/** What follows a formatted number: " M", "k km²", "%", " per 100k" ("" when nothing does). */
+export const unitOf = (text) => text.match(/^[^\d]*[\d.,]+(.*)$/)?.[1] ?? '';
 
 /** "62.0–66.0 yrs", "$12–$34 B", "50k–80k km²", "600k km²–1.00 M km²": the unit once when both ends share it. */
 export function rangeText(from, to) {

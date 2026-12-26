@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "simulate": "node scripts/simulate-scoring.js",
     "calibrate": "node scripts/calibrate.js",
-    "buckets": "node scripts/bucket-table.js"
+    "buckets": "node scripts/bucket-table.js",
+    "scoring:preview": "node scripts/scoring-preview.js"
   },
   "devDependencies": {
     "vite": "^8.4.1",

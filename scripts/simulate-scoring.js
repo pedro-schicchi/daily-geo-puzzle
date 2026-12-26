@@ -100,8 +100,9 @@ const obscurity = (() => {
 /**
  * Simulated guesses on the first `days` puzzles: { [persona]: { [categoryKey]: [round, ...] } },
  * a round being 4 { guess, real }. The guesses don't depend on how the category is scored.
+ * set: whose countries they guess: 'hard' (default), 'easy' or 'buckets' (Classic).
  */
-export function playRounds({ days = 8000, noise = 'mean', categories: wanted = CATEGORIES } = {}) {
+export function playRounds({ days = 8000, noise = 'mean', categories: wanted = CATEGORIES, set = 'hard' } = {}) {
   const puzzles = Array.from({ length: days }, (_, i) => pickPuzzle(COUNTRIES, CATEGORIES, i + 1));
   const out = {};
   for (const [persona, places] of Object.entries(PERSONAS)) {
@@ -111,7 +112,7 @@ export function playRounds({ days = 8000, noise = 'mean', categories: wanted = C
       const random = seededRandom(7); // the same luck for every persona and category
       const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
       const lookup = rankLookup(cat);
-      out[persona][cat.key] = puzzles.filter((p) => p.categories.includes(cat)).map(({ hard }) => hard.map((country) => {
+      out[persona][cat.key] = puzzles.filter((p) => p.categories.includes(cat)).map((p) => p[set].map((country) => {
         const real = country[cat.key];
         const jitter = (random() - 0.5) * (100 / (lookup.n - 1)); // within one place
         let pct = percentileOf(lookup, real) + normal() * sd * obscurity.get(country) + jitter;

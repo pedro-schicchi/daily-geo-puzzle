@@ -5,6 +5,7 @@ import { CATEGORIES } from '../src/categories.js';
 import { tiersOf } from '../src/hard.js';
 import { logHeading } from '../scripts/calibrate.js';
 import { useRules } from '../src/scoring.js';
+import { bucketsOf } from '../src/buckets.js';
 import { SCORING } from '../src/scoring-config.js';
 
 // The log describes the live points: the newest version.
@@ -26,6 +27,9 @@ describe('scoring log', () => {
       expect(JSON.parse(entry.match(/^Tiers: (.*)$/m)[1])).toEqual(tiersOf(cat));
       expect(entry).toMatch(/^Changed: \d{4}-\d{2}-\d{2} \S/m);
       expect(cat.scoring?.rationale, 'rationale').toBeTruthy();
+      // Classic's ranges move with the data: a refresh must update this line (npm run buckets).
+      const b = bucketsOf(cat);
+      expect(entry.match(/^Classic buckets: (.*?); edges (.*?);/m)?.slice(1)).toEqual([b.kind, b.edges.map((e) => cat.format(e)).join(', ')]);
     });
   }
 });

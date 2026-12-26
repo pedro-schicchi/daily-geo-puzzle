@@ -4,6 +4,7 @@
 import { el, fill, $ } from './ui.js';
 import { isLocked, currentRound } from './rounds.js';
 import { tiersOf, limitText } from './hard.js';
+import { activeRules, orderBonusOf, roundMaxOf } from './scoring.js';
 import { goatImage, thinkingLine } from './goat.js';
 import { squaresLabel } from './ui-results.js';
 
@@ -17,7 +18,21 @@ export function pointsTable(cat) {
   return {
     head: 'Within (% of slider)',
     cells: tiers.slice(0, -1).filter((_, i) => tiers.length <= 7 || i % 2 === 0).map(([distance, points]) => [limitText(distance), points]),
-    note: `Within ${limitText(lastDistance)} of the slider: ${lastPoints} point${lastPoints === 1 ? '' : 's'}. The scores in between are on the reveal. Untouched sliders count as the middle.`,
+    note: `Within ${limitText(lastDistance)} of the slider: ${lastPoints} point${lastPoints === 1 ? '' : 's'}. The scores in between are on the reveal.${orderBonusOf('hard') ? ` Right order: +${orderBonusOf('hard')} a country.` : ''} Untouched sliders count as the middle.`,
+  };
+}
+
+/**
+ * Classic's points table: ranges off as columns, then a note on the bonus.
+ * Returns { head, cells: [[rangesOff, points]], note }.
+ */
+export function classicPointsTable(countries = 4, rules = activeRules()) {
+  const list = rules.classic.pointsByBucketsOff;
+  const bonus = orderBonusOf('classic', rules);
+  return {
+    head: 'Ranges off',
+    cells: list.map((points, off) => [String(off), points]),
+    note: `Further off: 0.${bonus ? ` Right order: +${bonus} a country.` : ''} Up to ${roundMaxOf('classic', countries, rules)} a round.`,
   };
 }
 
@@ -68,8 +83,8 @@ export function renderAside({ modeKey, modeLabel, legend, categories, page, stat
     el('p', { className: 'aside-note muted' }, scoringNote));
 
   let table = null;
-  if (modeKey === 'hard') {
-    const { head, cells, note } = pointsTable(cat);
+  if (modeKey === 'hard' || modeKey === 'buckets') {
+    const { head, cells, note } = modeKey === 'hard' ? pointsTable(cat) : classicPointsTable(countries.length);
     table = el('section', { className: 'card' },
       eyebrow('Points for this round'),
       el('table', { className: 'score-table' },

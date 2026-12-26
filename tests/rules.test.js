@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { scoringRows, bandRanges, rulesHtml } from '../src/rules.js';
+import { TEST_RULES } from './rules-fixture.js';
 import { formatCountdown, modeCardStatus } from '../src/ui-home.js';
 
 describe('rules text', () => {
@@ -17,6 +18,18 @@ describe('rules text', () => {
     expect(html).toContain('Up to 12 a round, 36 a day.');
     expect(html).toContain('Up to 40 a round, 120 a day.');
     expect(html).toContain('Right spot: <b>3 points</b>. One place off: <b>1 point</b>.');
+    expect(html).toContain('Right range: <b>10 points</b>. One range off: <b>8</b>. Two off: <b>5</b>. Three off: <b>1</b>. Further: 0.');
+    expect(html).not.toMatch(/Classic: put|ranking game/);
+  });
+  it('states the order bonus only for modes that have one', () => {
+    const bonusRules = (n) => (html) => html.match(/<b>Right order:<\/b>/g)?.length ?? 0;
+    const count = bonusRules();
+    expect(count(rulesHtml({ countries: 4, rounds: 3 }))).toBe(1); // Classic only: the made-up Hard bonus is 0
+    const both = { ...TEST_RULES, hard: { ...TEST_RULES.hard, orderBonus: 2 } };
+    expect(count(rulesHtml({ countries: 4, rounds: 3 }, both))).toBe(2);
+    expect(rulesHtml({ countries: 4, rounds: 3 }, both)).toContain('earns <b>+2</b>');
+    const none = { ...both, classic: { ...both.classic, orderBonus: 0 }, hard: { ...both.hard, orderBonus: 0 } };
+    expect(count(rulesHtml({ countries: 4, rounds: 3 }, none))).toBe(0);
   });
 });
 

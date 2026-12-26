@@ -2,7 +2,7 @@
 // slider and a box to type the guess into.
 
 import { $, el, fill, renderPager, pageHeader, countryLabel, roundScore, svgIcon } from './ui.js';
-import { SLIDER_STEPS, MAX_CELL_POINTS, BANDS, toValue, isRoundComplete, scoreHard, isHintOpen } from './hard.js';
+import { SLIDER_STEPS, MAX_CELL_POINTS, BANDS, toValue, isRoundComplete, scoreHard, isHintOpen, scoringZones } from './hard.js';
 import { goatImage } from './goat.js';
 import { isLocked, currentRound } from './rounds.js';
 import { tipAnchor, tipParts } from './tips.js';
@@ -46,6 +46,8 @@ export function renderHard(state, countries, categories, page) {
       // value, and the stretch of track between them is tinted in the band's colour.
       Object.entries(revealPositions(position, cell.answerPosition))
         .forEach(([name, value]) => track.style.setProperty(name, value));
+      // Behind them, the zones where a guess would have scored green or orange.
+      track.prepend(...zoneSpans(cat, country[cat.key]));
       track.append(el('span', { className: 'answer-marker', title: 'Real value' }));
       const spotOn = cell.points === MAX_CELL_POINTS;
       const row = el('li', { className: `guess-row revealed ${cell.band}` },
@@ -87,7 +89,7 @@ export function renderHard(state, countries, categories, page) {
 
   // The typing example is the slider's middle value, so it's in this category's own style.
   const example = cat.format(toValue(cat, MIDDLE));
-  const hint = done ? 'The line marks the real value' : `Range ${rangeNote(cat)}. Drag, or type a number like ${example}.`;
+  const hint = done ? `The line marks the real value. Green zone: ${BANDS[0].minPoints}+ points, orange: ${BANDS[1].minPoints}+.` : `Range ${rangeNote(cat)}. Drag, or type a number like ${example}.`;
   fill($('page'),
     pageHeader(cat, page, categories.length, hint),
     done ? roundScore(result.rows[cat.key], hardSpotOn(result, cat, countries)) : null,
@@ -182,6 +184,17 @@ export function sliderFill(position) {
 export function revealPositions(guess, answer) {
   const [g, a] = [guess / SLIDER_STEPS, answer / SLIDER_STEPS];
   return { '--guess': String(g), '--answer': String(a), '--gap-from': String(Math.min(g, a)), '--gap-to': String(Math.max(g, a)) };
+}
+
+/** The scoring zones behind a checked slider, widest first so green sits on top of orange. */
+function zoneSpans(cat, answer) {
+  const zones = scoringZones(cat, answer);
+  return ['close', 'great'].filter((name) => zones[name]).map((name) => {
+    const span = el('span', { className: `zone ${name}` });
+    span.style.setProperty('--from', String(zones[name].from / SLIDER_STEPS));
+    span.style.setProperty('--to', String(zones[name].to / SLIDER_STEPS));
+    return span;
+  });
 }
 
 function rangeNote(cat) {

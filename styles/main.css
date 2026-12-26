@@ -568,6 +568,19 @@ main {
 .guess-row.revealed input[type=range] { cursor: default; }
 .guess-row.revealed input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -7px; background: var(--color-surface); border: 3px solid var(--color-ink-muted); box-shadow: none; }
 .guess-row.revealed input[type=range]::-moz-range-thumb { width: 22px; height: 22px; background: var(--color-surface); border: 3px solid var(--color-ink-muted); box-shadow: none; }
+/* Scoring zones: where a guess would score green (8+) or orange (4+), behind the track and taller
+   than the thumb and the marker, so even a narrow green zone shows above and below them. --from / --to are 0..1, like --answer. */
+.zone {
+  position: absolute; top: 50%; height: 40px; margin-top: -20px;
+  left: calc(11px + (100% - 22px) * var(--from));
+  width: calc((100% - 22px) * (var(--to) - var(--from)));
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+.zone.close { background: color-mix(in srgb, color-mix(in srgb, var(--color-close), var(--color-summit)) 50%, var(--color-surface)); }
+/* Taller than orange, so the green zone still shows above and below the marker and the thumbs on a phone. */
+.zone.great { height: 54px; margin-top: -27px; background: color-mix(in srgb, var(--color-great) 65%, var(--color-surface)); }
+.guess-row.revealed input[type=range] { position: relative; } /* above the zones */
 /* The real value: a 4px ink line, 26px tall, with a 10px dot on top and a halo in the surface
    colour so it reads on any fill. Uses --color-marker, so it's dark in light mode and light in dark. */
 .answer-marker {
@@ -634,12 +647,14 @@ main {
 .is-revealing .rank-item.revealed { animation: band-flood var(--duration-slow) var(--ease-standard) calc(var(--i) * var(--stagger)) both; }
 .is-revealing .rank-item .reveal { animation: pop var(--duration-slow) var(--ease-bounce) calc(var(--i) * var(--stagger) + var(--duration-fast)) both; }
 .is-revealing .answer-marker { animation: marker-slide var(--duration-reveal) var(--ease-out) calc(var(--i) * var(--stagger)) both; }
+.is-revealing .zone { animation: zone-in var(--duration-base) var(--ease-standard) calc(var(--i) * var(--stagger) + var(--duration-reveal) * 0.6) both; }
 .is-revealing .guess-row.revealed { animation: tint-in var(--duration-base) var(--ease-standard) calc(var(--i) * var(--stagger) + var(--duration-reveal) * 0.6) both; }
 .is-revealing .guess-row .closeness { animation: pop var(--duration-slow) var(--ease-bounce) calc(var(--i) * var(--stagger) + var(--duration-reveal)) both; }
 .is-revealing .round-reveal .goat { animation: goat-pop var(--duration-celebrate) var(--ease-bounce) calc(var(--stagger) * 3 + var(--duration-reveal) * 0.5) both; }
 @keyframes band-flood { from { background-color: var(--color-surface); border-color: var(--color-line); } }
 @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
 @keyframes marker-slide { from { left: calc(11px + (100% - 22px) * var(--guess)); } }
+@keyframes zone-in { from { opacity: 0; } }
 @keyframes tint-in { from { --tint: 0; } to { --tint: 1; } }
 @keyframes goat-pop { 0% { transform: scale(0.4) rotate(-12deg); opacity: 0; } 40% { transform: scale(1.08) rotate(4deg); opacity: 1; } 100% { transform: none; } }
 /* Spot-on: 12 small gold triangles burst from the goat and fall within 800ms. */

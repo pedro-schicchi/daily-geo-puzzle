@@ -9,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "simulate": "node scripts/simulate-scoring.js",
+    "calibrate": "node scripts/calibrate.js"
   },
   "devDependencies": {
     "vite": "^8.4.1",

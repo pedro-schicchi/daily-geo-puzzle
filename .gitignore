@@ -4,4 +4,4 @@ dist/
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
-scripts/
+/scripts/extract_worldbank.py
